@@ -64,3 +64,10 @@ def test_bundle_extra_detection():
     assert E("Nintendo Switch 2", "Nintendo Switch 2 Pokémon Pokopia Bundle") == ("Pokémon Pokopia", 1)
     assert E("Sony PlayStation 5 Slim (PS5) Digital Edition 825GB", "Sony PlayStation 5 (PS5) Slim Digital Edition (inkl. 2 DualSense)") == ("DualSense", 2)
     assert E("Nintendo Switch 2", "Nintendo Switch 2 - The Legend of Zelda 40th Anniversary Edition") is None   # edition, not a bundle
+
+def test_import_line_parsing():
+    from dealfinder.importer import parse
+    r = parse("https://www.prisjakt.no/product.php?p=13101596 5500\n13101596; 5 500\nNintendo Switch 2 ; 5 500,-\nNintendo Switch 2")
+    assert [x["kind"] for x in r] == ["link", "number", "name", "name"]
+    assert [x["target"] for x in r] == [5500, 5500, 5500, None]       # a model number in a name is not a price
+    assert r[2]["name"] == "Nintendo Switch 2" and r[3]["name"] == "Nintendo Switch 2"

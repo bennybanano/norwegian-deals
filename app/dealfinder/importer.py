@@ -1,0 +1,76 @@
+"""Bulk import into a list: Prisjakt links or product numbers, or names of products already in the app,
+each optionally followed by a target price. Runs in the background (reading new product pages takes ~3 s each)."""
+import json, re, threading, urllib.request, logging
+from datetime import datetime, timezone
+from . import db, ingest, config
+log = logging.getLogger("dealfinder")
+URL = re.compile(r"https?://\S+")
+
+def _price(text):
+    m = re.search(r"(\d[\d\s.]*\d|\d)\s*(?:,-|kr|nok)?\s*$", text.strip(), re.I)
+    if not m: return None
+    v = int(re.sub(r"\D", "", m.group(1)))
+    return v if v >= 10 else None
+
+def _pid_from_url(url):
+    m = re.search(r"[?&]p=(\d+)", url) or re.search(r"/(?:p|product|produkt)/(\d{4,9})(?:\D|$)", url)
+    if m: return int(m.group(1))
+    try:   # share links (short links) redirect to the product page
+        req = urllib.request.Request(url, headers={"User-Agent": config.UA})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            final, body = r.geturl(), r.read(400000).decode("utf-8", "replace")
+        m = re.search(r"[?&]p=(\d+)", final) or re.search(r"product\.php\?p=(\d+)", body)
+        return int(m.group(1)) if m else None
+    except Exception: return None
+
+def _by_name(name):
+    words = [w for w in re.findall(r"\w+", name.lower()) if len(w) > 1]
+    if not words: return None
+    rows = db.conn().execute("SELECT id, name FROM products WHERE name IS NOT NULL").fetchall()
+    hits = [r for r in rows if all(w in (r["name"] or "").lower() for w in words)]
+    return min(hits, key=lambda r: len(r["name"]))["id"] if hits else None   # closest = shortest full match
+
+def parse(text):
+    """-> list of dicts: line, pid (or None), target, kind"""
+    out = []
+    for line in [l.strip() for l in text.splitlines() if l.strip()]:
+        url = URL.search(line)
+        if url:
+            rest = line[url.end():]; out.append(dict(line=line, url=url.group(0), target=_price(rest), kind="link")); continue
+        if re.fullmatch(r"\d{4,9}(\s*[;,\t]\s*.*)?", line):
+            num, rest = (re.split(r"\s*[;,\t]\s*", line, maxsplit=1) + [""])[:2]
+            out.append(dict(line=line, pid=int(num.strip()), target=_price(rest) if rest else None, kind="number")); continue
+        name, target = line, None
+        parts = re.split(r"\s*[;\t|]\s*|\s{2,}", line)
+        if len(parts) >= 2 and _price(parts[-1]): name, target = " ".join(parts[:-1]), _price(parts[-1])
+        out.append(dict(line=line, name=name, target=target, kind="name"))
+    return out
+
+def run(text, list_id):
+    items = parse(text); results = []
+    for i, it in enumerate(items, 1):
+        ingest.set_progress(f"Importing {i} of {len(items)}")
+        pid = it.get("pid")
+        if it["kind"] == "link": pid = _pid_from_url(it["url"])
+        if it["kind"] == "name": pid = _by_name(it["name"])
+        if not pid:
+            results.append(dict(line=it["line"], ok=False, why="not found: paste its Prisjakt link instead" if it["kind"] == "name" else "no product number in that link")); continue
+        try:
+            c = db.conn()
+            if not c.execute("SELECT 1 FROM assessments WHERE product_id=?", (pid,)).fetchone():
+                ingest.read_product_page(pid); ingest.assess_product(pid); c.commit()
+            a = c.execute("SELECT a.price, p.name FROM assessments a JOIN products p ON p.id=a.product_id WHERE a.product_id=?", (pid,)).fetchone()
+            c.execute("""INSERT INTO list_items(list_id, product_id, added_at, added_price, target_price, rules) VALUES(?,?,datetime('now'),?,?,?)
+                         ON CONFLICT(list_id, product_id) DO UPDATE SET target_price=COALESCE(excluded.target_price, target_price)""",
+                      (list_id, pid, a["price"] if a else None, it.get("target"), json.dumps(["target", "good", "low"])))
+            c.execute("UPDATE products SET watch=1 WHERE id=?", (pid,)); c.commit()
+            results.append(dict(line=it["line"], ok=True, pid=pid, name=a["name"] if a else str(pid), target=it.get("target")))
+        except Exception as e:
+            results.append(dict(line=it["line"], ok=False, why=str(e)[:80]))
+    ingest.set_progress("")
+    db.set_setting("last_import", dict(at=datetime.now(timezone.utc).isoformat(timespec="seconds"), list_id=list_id, results=results))
+    return results
+
+def start(text, list_id):
+    from . import scheduler
+    return scheduler.run_now(lambda: run(text, list_id))

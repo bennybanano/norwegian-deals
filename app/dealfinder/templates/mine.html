@@ -6,5 +6,6 @@
 {% if l.n %}<span class="minis">{% if l.change < -0.5 %}<em class="down">{{ icon('down','tiny') }}{{ kr(-l.change) }}</em>{% elif l.change > 0.5 %}<em class="up">{{ icon('up','tiny') }}{{ kr(l.change) }}</em>{% endif %}
 {% if l.buy %}<em class="good">{{ l.buy }} buy now</em>{% endif %}{% if l.wait %}<em class="wait">{{ l.wait }} wait</em>{% endif %}</span>{% endif %}</div>{{ icon('chev','chev') }}</a>{% endfor %}</div>
 <form class="inline" method="post" action="/lists"><input name="name" placeholder="New list, e.g. New TV" required><button>{{ icon('plus') }}Create</button></form>
+<a class="btn ghost" href="/import">{{ icon('down') }}Import from Prisjakt</a>
 {% if log %}<section class="panel"><h2>Recent alerts</h2><div class="offers">{% for g in log %}<a class="orow" href="/product/{{ g.product_id }}"><span class="oshop">{{ g.message }}<small>{{ g.t[:16].replace('T',' ') }} UTC{{ '' if g.sent else ' · not delivered' }}</small></span></a>{% endfor %}</div></section>{% endif %}
 {% endblock %}

@@ -3,7 +3,7 @@ from fastapi import FastAPI, Request, Form
 from fastapi.responses import RedirectResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from . import config, db, ingest, reef, chart, scheduler, related, alerts, bundles
+from . import config, db, ingest, reef, chart, scheduler, related, alerts, bundles, importer
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 HERE = os.path.dirname(__file__)
 app = FastAPI(title="Dealfinder")
@@ -280,6 +280,22 @@ def list_page(request: Request, lid: int, sort: str = "score", msg: str = ""):
              for r in c.execute("SELECT * FROM list_items WHERE list_id=?", (lid,))}
     return T.TemplateResponse("list_page.html", ctx(request, l=l, rows=rows, items=items, rules=alerts.RULES, sorts=SORTS,
                                                     f=dict(sort=sort), msg=msg))
+
+@app.get("/import", response_class=HTMLResponse)
+def import_page(request: Request, msg: str = ""):
+    return T.TemplateResponse("import.html", ctx(request, msg=msg, last=db.get_setting("last_import"),
+                                                 running=scheduler.running()))
+
+@app.post("/import")
+def import_run(text: str = Form(""), list_id: int = Form(1), new_list: str = Form("")):
+    c = db.conn()
+    if new_list.strip():
+        list_id = c.execute("INSERT INTO lists(name, created) VALUES(?, datetime('now'))", (new_list.strip()[:60],)).lastrowid; c.commit()
+    n = len(importer.parse(text))
+    if not n: return RedirectResponse("/import?msg=Nothing to import", status_code=303)
+    if not importer.start(text, list_id):
+        return RedirectResponse("/import?msg=An update is running: try again in a few minutes", status_code=303)
+    return RedirectResponse(f"/import?msg=Importing {n} products in the background", status_code=303)
 
 @app.post("/lists")
 def list_create(name: str = Form(...)):
