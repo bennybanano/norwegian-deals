@@ -33,9 +33,28 @@ def add_snapshot(pid, price):
     c = db.conn()
     last = c.execute("SELECT price, shop FROM points WHERE product_id=? ORDER BY date DESC LIMIT 1", (pid,)).fetchone()
     if last and last["shop"] in set(db.get_setting("excluded_shops", [])): return False
+    # The category page does not say which shop has the lowest price. A sudden big drop is often an
+    # operator's subscription price (e.g. 1 kr with ICE): don't store it, read the product page instead.
+    if last and price and price < last["price"] * 0.75: return False
     if price and (not last or abs(last["price"] - price) > 0.5):
         c.execute("INSERT OR IGNORE INTO points VALUES(?,?,?,?,?,?)", (pid, now(), float(price), None, 0, "snapshot"))
     return True
+
+def fix_bad_snapshots():
+    """Remove category-page snapshots far below the product's other prices (subscription-tied prices
+    stored by versions before 2026-12-01). Runs once."""
+    if db.get_setting("fixed_snapshots_v1"): return 0
+    c = db.conn(); n = 0
+    for r in c.execute("SELECT product_id, date, price FROM points WHERE source='snapshot'").fetchall():
+        med = c.execute("""SELECT price FROM points WHERE product_id=? AND source!='snapshot' ORDER BY price
+                           LIMIT 1 OFFSET (SELECT COUNT(*)/2 FROM points WHERE product_id=? AND source!='snapshot')""",
+                        (r["product_id"], r["product_id"])).fetchone()
+        if med and r["price"] < med["price"] * 0.5:
+            c.execute("DELETE FROM points WHERE product_id=? AND date=? AND source='snapshot'", (r["product_id"], r["date"]))
+            c.execute("UPDATE products SET page_fetched_at=NULL WHERE id=?", (r["product_id"],)); n += 1
+    c.commit(); db.set_setting("fixed_snapshots_v1", True)
+    if n: assess_all()
+    log.info("removed %d implausible snapshots", n); return n
 
 def points(pid):
     return [dict(date=r["date"], price=r["price"], shopName=r["shop"], member=r["member"])
@@ -51,7 +70,10 @@ def read_product_page(pid):
     excluded = set(db.get_setting("excluded_shops", []))
     new = [o for o in d["offers"] if o["condition"] == "new" and o["price"] and o["shop"] not in excluded]
     if new:
-        f.update(lowest_price=min(o["price"] for o in new), offer_count=len(new),
+        best = min(new, key=lambda o: o["price"])
+        db.conn().execute("INSERT OR IGNORE INTO points VALUES(?,?,?,?,?,?)",
+                          (pid, now(), float(best["price"]), best["shop"], int(best["member"]), "offers"))
+        f.update(lowest_price=best["price"], offer_count=len(new),
                  in_stock=int(any((o["stock"] or "").lower() in ("instock", "in_stock", "limitedavailability") for o in new)))
     c = db.conn()
     if not c.execute("SELECT name FROM products WHERE id=? AND name IS NOT NULL", (pid,)).fetchone():
@@ -142,6 +164,10 @@ def assess_product(pid, excluded=None):
     if s.empty or s.dropna().empty:
         c.execute("DELETE FROM assessments WHERE product_id=?", (pid,)); return None
     a = analysis.assess(s)
+    if (a.metrics.get("vs_ref") or 0) > 0.6:
+        a.verdict = "CHECK"; a.score = 0
+        a.reasons.insert(0, "Over 60% below its usual price: probably a price that needs a subscription, a "
+                            "different product or an error. Check the shop before buying")
     if n_bad: a.reasons.append(f"Ignored {n_bad} day(s) of implausibly low prices (likely a mismatched offer)")
     kept = [p for p in pts if p["shopName"] not in excluded]
     member = bool(kept and kept[-1]["member"])

@@ -4,18 +4,20 @@
 <div class="hbody"><h1>{{ p.name }}</h1>
 <p class="meta">{{ p.cat or '' }}{% if p.rank_total %} · #{{ p.rank_total }} most popular overall{% endif %}{% if p.rank_in_category %} · #{{ p.rank_in_category }} in category{% endif %}{% if p.rating %} · ★ {{ '%.1f'|format(p.rating) }} ({{ p.rating_count }}){% endif %}</p>
 {% if a %}<div class="pricerow big"><span class="price">{{ kr(a.price) }}</span>{% if a.vs_ref is not none %}<span class="disc {{ tone(a.vs_ref) }}">{{ badge(a.vs_ref) }}</span>{% endif %}</div>
-<div class="usual">usual price {{ kr(m.typical) }} · sale level {{ kr(m.floor10) }} · lowest {{ kr(low) }}</div>
-<div class="foot"><span class="v big {{ a.verdict }}">{{ ICON[a.verdict] }} {{ LABEL[a.verdict] }}</span>
-<span class="conf" title="{{ a.confidence }} confidence">{{ {'high':'●●●','medium':'●●○','low':'●○○'}[a.confidence] }} {{ a.days }} days of history</span></div>{% endif %}
+<div class="usual">usual price {{ kr(m.typical) }} · typical sale price {{ kr(m.floor10) }} · lowest seen {{ kr(low) }}</div>
+<div class="foot"><span class="v big {{ a.verdict }}" title="{{ HELP[a.verdict] }}">{{ ICON[a.verdict] }} {{ LABEL[a.verdict] }}</span>
+<span class="conf">{{ {'high':'●●●','medium':'●●○','low':'●○○'}[a.confidence] }} {{ a.days }} days of price history</span></div>
+<p class="meta">{{ HELP[a.verdict] }}.</p>
+{% if a.member %}<p class="chips"><span class="chip c-warn">Member price: needs the shop's customer club (usually free)</span></p>{% endif %}{% endif %}
 <div class="actions"><form method="post" action="/product/{{ p.id }}/watch"><button class="{{ '' if p.watch else 'ghost' }}">{{ '★ Watching' if p.watch else '☆ Watch' }}</button></form>
 <a class="btn ghost" href="{{ p.url }}" target="_blank" rel="noopener">Open on Prisjakt ↗</a></div></div></section>
 {% if a %}<details class="why" open><summary>Why this verdict</summary><ul class="reasons">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></details>
-<figure>{{ svg|safe }}<figcaption><span class="key k-line"></span> lowest price <span class="key k-typ"></span> usual <span class="key k-flr"></span> sale level ·
+<figure>{{ svg|safe }}<figcaption><span class="key k-line"></span> cheapest shop each day <span class="key k-typ"></span> usual price <span class="key k-flr"></span> typical sale price ·
 {% if p.history_fetched_at %}full history from {{ (p.history_starts or '')[:10] }}{% else %}history since {{ hist_from }} (Prisjakt's 3 months + this app's own record){% endif %}</figcaption></figure>
 {% if has_key and not p.history_fetched_at %}<form method="post" action="/product/{{ p.id }}/history"><button class="ghost">Check against full multi-year history (2 prepaid credits)</button></form>{% endif %}
 {% else %}<p class="warn">No usable price history yet.</p>{% endif %}
 {% if versions %}<section><h2>Other versions and bundles</h2>
-<p class="meta">Same model in other editions, bundles or sizes. The difference is what the extra content costs you.</p>
+<p class="meta">Same model in other editions, bundles or sizes. The red number is how much more it costs than this one.</p>
 <div class="versions">{% for v in versions %}{% set d = (v.price or 0) - (a.price if a else 0) %}<a class="vrow" href="/product/{{ v.id }}">
 <span class="vimg">{% if v.image %}<img src="{{ v.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>
 <span class="vname">{{ v.name }}</span><span class="vprice">{{ kr(v.price) }}</span>
@@ -23,7 +25,7 @@
 <span class="v {{ v.verdict }}">{{ ICON[v.verdict] }}</span></a>{% endfor %}</div></section>{% endif %}
 <section><h2>Shops</h2>
 {% if offers %}<div class="offers">{% for o in offers if o.condition == 'new' %}<div class="orow {{ 'dim' if o.shop in excluded }}">
-<span class="oshop">{{ o.shop }}{% if o.member %} <span class="chip c-warn">Member</span>{% endif %}{% if o.shop in excluded %} <span class="chip">excluded</span>{% endif %}<span class="meta oname">{{ o.name }}</span></span>
+<span class="oshop">{{ o.shop }}{% if o.member %} <span class="chip c-warn" title="Price for members of the shop's customer club">Member price</span>{% endif %}{% if o.shop in excluded %} <span class="chip" title="Ignored: usually needs a subscription (change in Settings)">ignored</span>{% endif %}<span class="meta oname">{{ o.name }}</span></span>
 <span class="oprice">{{ kr(o.price) }}</span><span class="ostock s-{{ (o.stock or '')|lower }}">{{ o.stock|stock }}</span></div>{% endfor %}</div>
 <p class="meta">From Prisjakt, {{ offers_at[:16].replace('T',' ') }} UTC. Open the product on Prisjakt to go to a shop.</p>
 {% else %}<p class="meta">No current offers.</p>{% endif %}</section>

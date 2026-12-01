@@ -3,15 +3,15 @@
 {% if show_rank and r.rank_total %}<span class="rank">#{{ r.rank_total }}</span>{% endif %}</div>
 <div class="body"><div class="name">{{ r.name }}</div>
 <div class="meta">{{ r.cat or '' }}{% if r.rank_in_category %} · #{{ r.rank_in_category }} in category{% endif %}</div>
-<div class="pricerow"><span class="price">{{ kr(r.cur) }}</span>{% if r.vs_ref is not none %}<span class="disc {{ tone(r.vs_ref) }}">{{ badge(r.vs_ref) }}</span>{% endif %}</div>
-{% if r.typical and r.vs_ref and r.vs_ref >= 0.005 %}<div class="usual">usual <s>{{ kr(r.typical) }}</s></div>{% elif r.typical %}<div class="usual">usual {{ kr(r.typical) }}</div>{% endif %}
-<div class="foot"><span class="v {{ r.verdict }}">{{ ICON[r.verdict] }} {{ LABEL[r.verdict] }}</span>{{ spark(m.spark, m.typical)|safe }}</div>
+<div class="pricerow"><span class="price">{{ kr(r.cur) }}</span>{% if r.vs_ref is not none %}<span class="disc {{ tone(r.vs_ref) }}" title="Compared with its usual price">{{ badge(r.vs_ref) }}</span>{% endif %}</div>
+{% if r.typical and r.vs_ref and r.vs_ref >= 0.005 %}<div class="usual">usual price <s>{{ kr(r.typical) }}</s></div>{% elif r.typical %}<div class="usual">usual price {{ kr(r.typical) }}</div>{% endif %}
+<div class="foot"><span class="v {{ r.verdict }}" title="{{ HELP[r.verdict] }}">{{ ICON[r.verdict] }} {{ LABEL[r.verdict] }}</span>{{ spark(m.spark, m.typical)|safe }}</div>
 <div class="chips">
-{% if m.pct_cheaper_days == 0 and m.days %}<span class="chip c-good">⬇ Lowest in {{ m.days }} d</span>{% endif %}
-{% if m.episodes and m.pct_cheaper_days %}<span class="chip">↻ {{ m.episodes }}× before</span>{% endif %}
-{% if m.drift_90 and m.drift_90 < -0.04 %}<span class="chip">↘ Falling {{ '%.0f'|format(-m.drift_90*100) }}%/3 mo</span>{% endif %}
-{% if m.last_year_drop and m.last_year_drop >= 0.1 %}<span class="chip c-warn">❄ Seasonal</span>{% endif %}
+{% if m.pct_cheaper_days == 0 and m.days %}<span class="chip c-good">⬇ Lowest in {{ m.days }} days</span>{% endif %}
+{% if m.episodes and m.pct_cheaper_days %}<span class="chip">↻ Been this low {{ m.episodes }}×</span>{% endif %}
+{% if m.drift_90 and m.drift_90 < -0.04 %}<span class="chip">↘ Falls ~{{ '%.0f'|format(-m.drift_90*100) }}% every 3 months</span>{% endif %}
+{% if m.last_year_drop and m.last_year_drop >= 0.1 %}<span class="chip c-warn" title="Last year it got much cheaper soon after this date">❄ Seasonal: may drop further</span>{% endif %}
 {% if r.member %}<span class="chip c-warn">Member price</span>{% endif %}
 {% if r.in_stock == 0 %}<span class="chip c-bad">Out of stock</span>{% endif %}
-<span class="conf" title="{{ r.confidence }} confidence">{{ {'high':'●●●','medium':'●●○','low':'●○○'}[r.confidence] }}</span>
+<span class="conf" title="{{ m.days or 0 }} days of price history">{{ {'high':'●●●','medium':'●●○','low':'●○○'}[r.confidence] }}</span>
 </div></div></a>

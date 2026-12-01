@@ -4,7 +4,7 @@
 {% elif request.url.path == '/popular' %}<p class="sub">Prisjakt's overall popularity ranking across your categories, with today's verdict.</p>
 {% else %}<p class="sub">Products you looked up or chose to watch. Updated every night.</p>{% endif %}
 {% if request.url.path != '/watchlist' %}{% include "_filters.html" %}{% endif %}
-<div class="legend"><span class="disc t-great">−20%</span> vs usual price · <span class="conf">●○○</span> history length · {{ total }} products{% if total > rows|length %}, showing {{ rows|length }}{% endif %}</div>
+<div class="legend"><span class="disc t-great">−20%</span> = 20% below its usual price (its median price over the past year) · <span class="conf">●○○</span> price history: under 5 months, ●●○ 5+, ●●● 10+ · {{ total }} products{% if total > rows|length %}, showing {{ rows|length }}{% endif %}</div>
 {% if has_key and unverified and request.url.path == '/deals' %}<form method="post" action="/deals/verify"><input type="hidden" name="ids" value="{{ unverified|join(',') }}"><input type="hidden" name="back" value="{{ request.url.path }}?{{ request.url.query }}"><button class="ghost">Check {{ unverified|length }} against full multi-year history ({{ unverified|length * 2 }} prepaid credits)</button></form>{% endif %}
 <div class="cards">{% set show_rank = request.url.path == '/popular' %}{% for r in rows %}{% include "_card.html" %}{% else %}<p class="empty">Nothing matches. Try fewer filters{% if refreshing %}, or wait for the update to finish{% endif %}.</p>{% endfor %}</div>
 {% endblock %}

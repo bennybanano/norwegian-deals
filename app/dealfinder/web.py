@@ -9,10 +9,16 @@ HERE = os.path.dirname(__file__)
 app = FastAPI(title="Dealfinder")
 app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
 T = Jinja2Templates(directory=os.path.join(HERE, "templates"))
-RANK = {"EXCEPTIONAL": 5, "GOOD": 4, "FAIR-SALE": 3, "NORMAL": 2, "ABOVE-NORMAL": 1, "INSUFFICIENT": 0}
+RANK = {"EXCEPTIONAL": 5, "GOOD": 4, "FAIR-SALE": 3, "NORMAL": 2, "ABOVE-NORMAL": 1, "INSUFFICIENT": 0, "CHECK": 0}
 LABEL = {"EXCEPTIONAL": "Exceptional", "GOOD": "Good deal", "FAIR-SALE": "Ordinary sale", "NORMAL": "Normal price",
-         "ABOVE-NORMAL": "Above normal", "INSUFFICIENT": "New, little history"}
-ICON = {"EXCEPTIONAL": "★", "GOOD": "✓", "FAIR-SALE": "%", "NORMAL": "–", "ABOVE-NORMAL": "▲", "INSUFFICIENT": "?"}
+         "ABOVE-NORMAL": "Above normal", "INSUFFICIENT": "New, little history", "CHECK": "Check price"}
+HELP = {"EXCEPTIONAL": "Cheaper than at any time in its history (needs 6+ months of history)",
+        "GOOD": "Rarely this cheap: in the cheapest few % of days, and well below its usual price",
+        "FAIR-SALE": "Below its usual price, but it has been this cheap often: no rush",
+        "NORMAL": "About what it usually costs", "ABOVE-NORMAL": "More expensive than usual: wait if you can",
+        "INSUFFICIENT": "Not enough price history to judge yet",
+        "CHECK": "Suspiciously cheap: usually a subscription price, another product or an error"}
+ICON = {"EXCEPTIONAL": "★", "GOOD": "✓", "FAIR-SALE": "%", "NORMAL": "–", "ABOVE-NORMAL": "▲", "INSUFFICIENT": "?", "CHECK": "!"}
 def _num(v): return isinstance(v, (int, float)) and not isinstance(v, bool)
 def kr(v): return f"{v:,.0f} kr".replace(",", " ") if _num(v) else "–"
 def tone(v):
@@ -25,11 +31,11 @@ def badge(v):
 T.env.filters["fromjson"] = json.loads
 T.env.filters["stock"] = lambda v: {"InStock": "In stock", "OutOfStock": "Out of stock", "Backorder": "Backorder",
     "PreOrder": "Pre-order", "LimitedAvailability": "Few left", "SoldOut": "Sold out"}.get(v or "", (v or "").replace("_", " "))
-T.env.globals.update(LABEL=LABEL, ICON=ICON, kr=kr, tone=tone, badge=badge, spark=chart.spark)
+T.env.globals.update(LABEL=LABEL, ICON=ICON, HELP=HELP, kr=kr, tone=tone, badge=badge, spark=chart.spark)
 
 @app.on_event("startup")
 def _start():
-    db.init(); scheduler.start()
+    db.init(); ingest.fix_bad_snapshots(); scheduler.start()
 
 def ctx(request, **kw):
     c = db.conn()
@@ -41,10 +47,10 @@ def ctx(request, **kw):
               watch_count=c.execute("SELECT COUNT(*) FROM products WHERE watch=1").fetchone()[0])
     return kw
 
-SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest % under usual", "a.vs_ref DESC"),
-         "saving": ("Most kroner saved", "a.saving DESC"), "popular": ("Most popular", "COALESCE(p.rank_total, 999999)"),
-         "cat_popular": ("Most popular in category", "COALESCE(p.rank_in_category, 999)"),
-         "cheap": ("Price, low to high", "a.price ASC"), "expensive": ("Price, high to low", "a.price DESC"),
+SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest discount (%)", "a.vs_ref DESC"),
+         "saving": ("Biggest saving (kr)", "a.saving DESC"), "popular": ("Most popular", "COALESCE(p.rank_total, 999999)"),
+         "cat_popular": ("Most popular in its category", "COALESCE(p.rank_in_category, 999)"),
+         "cheap": ("Cheapest first", "a.price ASC"), "expensive": ("Most expensive first", "a.price DESC"),
          "rating": ("Best rated", "COALESCE(p.rating, 0) DESC"), "fresh": ("Newest price drop", "json_extract(a.metrics,'$.current_run_days') ASC")}
 
 def browse(level="", min_below=0, confidence="", category=0, brand="", price_min=0, price_max=0, top=0,
@@ -52,7 +58,7 @@ def browse(level="", min_below=0, confidence="", category=0, brand="", price_min
     """Shared filtered product list for every page."""
     w, a = ["1=1"], []
     if level in RANK:
-        ok = [v for v, r in RANK.items() if r >= RANK[level] and v != "INSUFFICIENT"] if level != "INSUFFICIENT" else list(RANK)
+        ok = [v for v, r in RANK.items() if r >= RANK[level] and r > 0]
         w.append(f"a.verdict IN ({','.join('?' * len(ok))})"); a += ok
     if min_below: w.append("a.vs_ref >= ?"); a.append(min_below / 100)
     if confidence == "high": w.append("a.confidence='high'")

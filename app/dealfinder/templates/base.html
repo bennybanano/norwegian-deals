@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Dealfinder{% endblock %}</title><link rel="stylesheet" href="/static/style.css?v=3"></head><body>
+<title>{% block title %}Dealfinder{% endblock %}</title><link rel="stylesheet" href="/static/style.css?v=5"></head><body>
 <header><nav><a class="brand" href="/deals">Dealfinder</a>
 {% for path, name in [('/deals','Deals'),('/popular','Popular'),('/watchlist','Watchlist'),('/search','Search'),('/settings','Settings')] %}
 <a href="{{ path }}" class="{{ 'on' if request.url.path.startswith(path) }}">{{ name }}{% if path == '/watchlist' and watch_count %} <span class="count-dot">{{ watch_count }}</span>{% endif %}</a>{% endfor %}</nav>
