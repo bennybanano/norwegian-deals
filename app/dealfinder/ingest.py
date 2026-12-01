@@ -133,15 +133,33 @@ def update_all():
             s["errors"].append(f"{cat['name']}: {str(e)[:120]}"); log.exception("category %s", cat["id"])
     # watched products outside the tracked categories: read their page so their history keeps growing
     watched = [r["id"] for r in db.conn().execute(
-        "SELECT p.id FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.watch=1 "
-        "AND (c.tracked IS NULL OR c.tracked=0 OR p.last_seen IS NULL OR p.last_seen < ?)", (ago(1),))]
+        "SELECT p.id FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.id IN "
+        "(SELECT product_id FROM list_items) AND (c.tracked IS NULL OR c.tracked=0 OR p.last_seen IS NULL OR p.last_seen < ?)",
+        (ago(1),))]
     for i, pid in enumerate(watched, 1):
         set_progress(f"Watchlist: product {i} of {len(watched)}")
         try: read_product_page(pid); assess_product(pid); s["pages_read"] += 1
         except Exception as e: s["errors"].append(f"watch {pid}: {str(e)[:80]}")
     db.conn().commit(); set_progress("")
+    try:
+        from . import alerts; s["alerts"] = alerts.check_all()
+    except Exception as e: s["errors"].append(f"alerts: {str(e)[:80]}")
     db.conn().execute("INSERT INTO runs VALUES(?,?,?)", (t0, now(), json.dumps(s, ensure_ascii=False))); db.conn().commit()
     log.info("update done: %s", s); return s
+
+def tracked_ids():
+    return [r[0] for r in db.conn().execute("SELECT DISTINCT product_id FROM list_items")]
+
+def refresh_tracked():
+    """Free: re-read the product page of everything in your lists, then check alerts. Runs every 3 hours."""
+    from . import alerts
+    ids = tracked_ids(); errors = 0
+    for i, pid in enumerate(ids, 1):
+        set_progress(f"Tracked products: {i} of {len(ids)}")
+        try: read_product_page(pid); assess_product(pid)
+        except Exception as e: errors += 1; log.warning("tracked %s: %s", pid, e)
+    db.conn().commit(); set_progress("")
+    return dict(tracked=len(ids), errors=errors, alerts=alerts.check_all())
 
 # ---------------------------------------------------------------- optional paid source: ReefAPI full history
 def full_history(pid):
@@ -177,6 +195,7 @@ def assess_product(pid, excluded=None):
     member = bool(kept and kept[-1]["member"])
     if member: a.reasons.append("Current lowest price requires the shop's membership club")
     m = a.metrics; typical = m.get("typical"); ref = m.get("ref") or typical
+    m["low"] = float(s.dropna().min())
     try: m["bw"] = analysis.buy_or_wait(s, a)
     except Exception: log.exception("buy_or_wait %s", pid)
     if a.verdict == "CHECK" and m.get("bw"): m["bw"]["advice"] = "CHECK"

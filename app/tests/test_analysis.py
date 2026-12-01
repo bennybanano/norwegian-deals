@@ -37,3 +37,23 @@ def test_rare_low_price_says_buy():                     # flat for two years, fi
 def test_normal_price_rarely_on_sale_is_ok():
     s = ser(lambda i: 3000 + (i % 7))
     b = buy_or_wait(s); assert b["advice"] == "OK" and b["sale_chance30"] <= 0.2
+
+def test_alerts_fire_once_per_product(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    from dealfinder import config, db, alerts
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path)); monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "t.sqlite"))
+    db._local.c = None; db.init(); c = db.conn(); sent = []
+    monkeypatch.setattr(alerts, "send", lambda t, m, u=None: sent.append((t, m)) or [("test", True, "")])
+    c.execute("INSERT INTO products(id, name) VALUES(1, 'Thing')")
+    c.execute("INSERT INTO lists(id, name) VALUES(2, 'Gifts')")
+    for lid in (1, 2):
+        c.execute("INSERT INTO list_items VALUES(?, 1, 'x', 1000, 900, ?, NULL)", (lid, json.dumps(["target", "good", "low"])))
+    def set_price(p, verdict):
+        c.execute("INSERT OR REPLACE INTO assessments(product_id, price, verdict, metrics) VALUES(1, ?, ?, ?)",
+                  (p, verdict, json.dumps({"low": 950, "vs_ref": 0.1, "bw": {"advice": "OK"}})))
+    set_price(1000, "NORMAL"); alerts.check_all(); assert sent == []          # first check only records state
+    set_price(880, "GOOD"); alerts.check_all(); assert len(sent) == 1         # one message, though in two lists
+    assert "target" in sent[0][1] and "good deal" in sent[0][1]
+    alerts.check_all(); assert len(sent) == 1                                  # no repeat while it stays true
+    db._local.c = None

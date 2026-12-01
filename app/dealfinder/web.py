@@ -3,7 +3,7 @@ from fastapi import FastAPI, Request, Form
 from fastapi.responses import RedirectResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from . import config, db, ingest, reef, chart, scheduler, related
+from . import config, db, ingest, reef, chart, scheduler, related, alerts
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 HERE = os.path.dirname(__file__)
 app = FastAPI(title="Dealfinder")
@@ -44,7 +44,8 @@ def ctx(request, **kw):
               progress=pr["text"] if pr and scheduler.running() else "", has_key=bool(config.REEF_KEY),
               categories=c.execute("""SELECT DISTINCT c.id, c.name FROM categories c JOIN products p ON p.category_id=c.id
                                       WHERE c.name IS NOT NULL ORDER BY c.name""").fetchall(),
-              watch_count=c.execute("SELECT COUNT(*) FROM products WHERE watch=1").fetchone()[0])
+              watch_count=c.execute("SELECT COUNT(DISTINCT product_id) FROM list_items").fetchone()[0],
+              lists=c.execute("SELECT id, name FROM lists ORDER BY id").fetchall())
     return kw
 
 SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest discount (%)", "a.vs_ref DESC"),
@@ -54,7 +55,7 @@ SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest discount (
          "rating": ("Best rated", "COALESCE(p.rating, 0) DESC"), "fresh": ("Newest price drop", "json_extract(a.metrics,'$.current_run_days') ASC")}
 
 def browse(level="", min_below=0, confidence="", category=0, brand="", price_min=0, price_max=0, top=0,
-           in_stock=0, watch=0, q="", sort="score", advice="", limit=300):
+           in_stock=0, watch=0, q="", sort="score", advice="", list_id=0, limit=300):
     """Shared filtered product list for every page."""
     w, a = ["1=1"], []
     if level in RANK:
@@ -70,7 +71,8 @@ def browse(level="", min_below=0, confidence="", category=0, brand="", price_min
     if price_max: w.append("a.price <= ?"); a.append(price_max)
     if top: w.append("p.rank_in_category <= ?"); a.append(top)
     if in_stock: w.append("COALESCE(p.in_stock, 1)=1")
-    if watch: w.append("p.watch=1")
+    if watch: w.append("p.id IN (SELECT product_id FROM list_items)")
+    if list_id: w.append("p.id IN (SELECT product_id FROM list_items WHERE list_id=?)"); a.append(list_id)
     if advice == "BUY": w.append("json_extract(a.metrics,'$.bw.advice')='BUY'")
     if advice == "NOWAIT": w.append("COALESCE(json_extract(a.metrics,'$.bw.advice'),'')!='WAIT'")
     order = SORTS.get(sort, SORTS["score"])[1]
@@ -111,9 +113,79 @@ def popular(request: Request, level: str = "", min_below: int = 0, confidence: s
                 category=category, brand=brand, price_min=price_min, price_max=price_max, top=top, in_stock=in_stock,
                 q=q, sort=sort, advice=advice, limit=150)
 
-@app.get("/watchlist", response_class=HTMLResponse)
-def watchlist(request: Request, sort: str = "score"):
-    return page(request, "list.html", "Watchlist", {}, watch=1, sort=sort)
+@app.get("/watchlist")
+def watchlist(): return RedirectResponse("/mine")
+
+@app.get("/mine", response_class=HTMLResponse)
+def mine(request: Request, msg: str = ""):
+    c = db.conn(); out = []
+    for l in c.execute("SELECT * FROM lists ORDER BY id").fetchall():
+        items = c.execute("""SELECT li.*, a.price, a.verdict, json_extract(a.metrics,'$.bw.advice') adv, p.image FROM list_items li
+                             LEFT JOIN assessments a ON a.product_id=li.product_id LEFT JOIN products p ON p.id=li.product_id
+                             WHERE li.list_id=? ORDER BY li.added_at DESC""", (l["id"],)).fetchall()
+        now = sum(i["price"] or 0 for i in items); then = sum((i["added_price"] or i["price"] or 0) for i in items)
+        out.append(dict(l) | dict(n=len(items), now=now, change=now - then, images=[i["image"] for i in items if i["image"]][:4],
+                   buy=sum(1 for i in items if i["adv"] == "BUY"), wait=sum(1 for i in items if i["adv"] == "WAIT")))
+    log_rows = c.execute("""SELECT g.*, p.name FROM alerts_log g LEFT JOIN products p ON p.id=g.product_id
+                            ORDER BY g.t DESC LIMIT 15""").fetchall()
+    has_channel = bool(db.get_setting("ntfy_url") or db.get_setting("discord_webhook"))
+    return T.TemplateResponse("mine.html", ctx(request, mylists=out, log=log_rows, has_channel=has_channel, msg=msg))
+
+@app.get("/lists/{lid}", response_class=HTMLResponse)
+def list_page(request: Request, lid: int, sort: str = "score", msg: str = ""):
+    c = db.conn(); l = c.execute("SELECT * FROM lists WHERE id=?", (lid,)).fetchone()
+    if not l: return RedirectResponse("/mine")
+    rows, total = browse(list_id=lid, sort=sort)
+    items = {r["product_id"]: dict(r) | {"rules": json.loads(r["rules"] or "[]")}
+             for r in c.execute("SELECT * FROM list_items WHERE list_id=?", (lid,))}
+    return T.TemplateResponse("list_page.html", ctx(request, l=l, rows=rows, items=items, rules=alerts.RULES, sorts=SORTS,
+                                                    f=dict(sort=sort), msg=msg))
+
+@app.post("/lists")
+def list_create(name: str = Form(...)):
+    c = db.conn(); c.execute("INSERT INTO lists(name, created) VALUES(?, datetime('now'))", (name.strip()[:60] or "List",)); c.commit()
+    return RedirectResponse("/mine", status_code=303)
+
+@app.post("/lists/{lid}/rename")
+def list_rename(lid: int, name: str = Form(...)):
+    db.conn().execute("UPDATE lists SET name=? WHERE id=?", (name.strip()[:60], lid)); db.conn().commit()
+    return RedirectResponse(f"/lists/{lid}", status_code=303)
+
+@app.post("/lists/{lid}/delete")
+def list_delete(lid: int):
+    c = db.conn()
+    if lid != 1: c.execute("DELETE FROM list_items WHERE list_id=?", (lid,)); c.execute("DELETE FROM lists WHERE id=?", (lid,)); c.commit()
+    return RedirectResponse("/mine", status_code=303)
+
+def _track(pid, lid, target=0.0):
+    c = db.conn(); a = c.execute("SELECT price FROM assessments WHERE product_id=?", (pid,)).fetchone()
+    c.execute("""INSERT INTO list_items(list_id, product_id, added_at, added_price, target_price, rules) VALUES(?,?,datetime('now'),?,?,?)
+                 ON CONFLICT(list_id, product_id) DO UPDATE SET target_price=COALESCE(excluded.target_price, target_price)""",
+              (lid, pid, a["price"] if a else None, target or None, json.dumps(alerts.DEFAULT_RULES)))
+    c.execute("UPDATE products SET watch=1 WHERE id=?", (pid,)); c.commit()
+
+@app.post("/product/{pid}/track")
+def product_track(pid: int, list_id: int = Form(1), target: str = Form(""), new_list: str = Form("")):
+    c = db.conn()
+    if new_list.strip():
+        list_id = c.execute("INSERT INTO lists(name, created) VALUES(?, datetime('now'))", (new_list.strip()[:60],)).lastrowid; c.commit()
+    t = float(target.replace(" ", "").replace(",", ".")) if target.strip() else 0
+    _track(pid, list_id, t)
+    return RedirectResponse(f"/product/{pid}?msg=Added to your list. You'll get alerts as set on the list page.", status_code=303)
+
+@app.post("/lists/{lid}/items/{pid}")
+def item_update(request: Request, lid: int, pid: int, target: str = Form(""), remove: str = Form(""),
+                rule_target: str = Form(""), rule_good: str = Form(""), rule_low: str = Form(""), rule_drop: str = Form("")):
+    c = db.conn()
+    if remove:
+        c.execute("DELETE FROM list_items WHERE list_id=? AND product_id=?", (lid, pid))
+        if not c.execute("SELECT 1 FROM list_items WHERE product_id=?", (pid,)).fetchone():
+            c.execute("UPDATE products SET watch=0 WHERE id=?", (pid,))
+    else:
+        rules = [k for k, v in (("target", rule_target), ("good", rule_good), ("low", rule_low), ("drop", rule_drop)) if v]
+        t = float(target.replace(" ", "").replace(",", ".")) if target.strip() else None
+        c.execute("UPDATE list_items SET target_price=?, rules=? WHERE list_id=? AND product_id=?", (t, json.dumps(rules), lid, pid))
+    c.commit(); return RedirectResponse(f"/lists/{lid}", status_code=303)
 
 @app.get("/product/{pid}", response_class=HTMLResponse)
 def product(request: Request, pid: int, msg: str = ""):
@@ -132,7 +204,9 @@ def product(request: Request, pid: int, msg: str = ""):
                               JOIN assessments a ON a.product_id=p.id WHERE p.category_id=? AND p.id != ?""", (p["category_id"], pid)):
             if related.same_model(p["name"], r["name"]): versions.append(dict(r))
         versions.sort(key=lambda r: r["price"] or 1e12)
-    return T.TemplateResponse("product.html", ctx(request, p=p, a=a, m=m, msg=msg,
+    in_lists = c.execute("SELECT l.id, l.name, li.target_price FROM list_items li JOIN lists l ON l.id=li.list_id WHERE li.product_id=?",
+                         (pid,)).fetchall()
+    return T.TemplateResponse("product.html", ctx(request, p=p, a=a, m=m, msg=msg, in_lists=in_lists,
         svg=chart.svg(s, m.get("typical"), m.get("floor10")), reasons=json.loads(a["reasons"]) if a else [],
         offers=json.loads(off["data"]) if off else None, offers_at=off["fetched_at"] if off else None,
         excluded=set(db.get_setting("excluded_shops", [])), low=float(s.min()) if not s.empty else None,
@@ -144,15 +218,20 @@ def _do(fn, back):
         return RedirectResponse(f"{back}{'&' if '?' in back else '?'}msg={str(e)[:200]}", status_code=303)
 
 def _add(pid):
-    ingest.read_product_page(pid); ingest.upsert_product(pid, watch=1); ingest.assess_product(pid); db.conn().commit()
+    ingest.read_product_page(pid); ingest.assess_product(pid); db.conn().commit(); _track(pid, 1)
 
 @app.post("/product/{pid}/add")
 def product_add(pid: int): return _do(lambda: _add(pid), f"/product/{pid}")
 
-@app.post("/product/{pid}/watch")
-def product_watch(pid: int):
-    db.conn().execute("UPDATE products SET watch = 1 - COALESCE(watch, 0) WHERE id=?", (pid,)); db.conn().commit()
-    return RedirectResponse(f"/product/{pid}", status_code=303)
+@app.post("/settings/notify")
+def notify_settings(request: Request, ntfy_url: str = Form(""), discord_webhook: str = Form(""), test: str = Form("")):
+    db.set_setting("ntfy_url", ntfy_url.strip()); db.set_setting("discord_webhook", discord_webhook.strip())
+    base = str(request.base_url).rstrip("/"); db.set_setting("app_url", base)
+    msg = "Saved"
+    if test:
+        res = alerts.send("Dealfinder test", "Alerts work. You'll get a message like this when a tracked product hits your target or becomes a good deal.", base)
+        msg = "; ".join(f"{ch}: {'sent' if ok else 'failed (' + info + ')'}" for ch, ok, info in res) or "No channel set"
+    return RedirectResponse(f"/settings?msg={msg}", status_code=303)
 
 @app.post("/product/{pid}/history")
 def product_history(pid: int): return _do(lambda: ingest.full_history(pid), f"/product/{pid}")
@@ -189,6 +268,7 @@ def settings(request: Request, msg: str = ""):
                       "(SELECT COUNT(*) FROM products WHERE history_fetched_at IS NOT NULL) deep").fetchone()
     return T.TemplateResponse("settings.html", ctx(request, cats=cats, runs=runs, days=days, stats=stats, msg=msg,
         shops=", ".join(db.get_setting("excluded_shops", [])), pages=config.PAGES_PER_CATEGORY,
+        ntfy_url=db.get_setting("ntfy_url") or "", discord_webhook=db.get_setting("discord_webhook") or "",
         hour=config.REFRESH_HOUR, scheduler_on=config.SCHEDULER))
 
 @app.post("/settings/categories/add")

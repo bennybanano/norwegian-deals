@@ -9,8 +9,15 @@
 <span class="conf">{{ {'high':'●●●','medium':'●●○','low':'●○○'}[a.confidence] }} {{ a.days }} days of price history</span></div>
 <p class="meta">{{ HELP[a.verdict] }}.</p>
 {% if a.member %}<p class="chips"><span class="chip c-warn">Member price: needs the shop's customer club (usually free)</span></p>{% endif %}{% endif %}
-<div class="actions"><form method="post" action="/product/{{ p.id }}/watch"><button class="{{ '' if p.watch else 'ghost' }}">{{ '★ Watching' if p.watch else '☆ Watch' }}</button></form>
-<a class="btn ghost" href="{{ p.url }}" target="_blank" rel="noopener">Open on Prisjakt ↗</a></div></div></section>
+<div class="actions"><a class="btn ghost" href="{{ p.url }}" target="_blank" rel="noopener">Open on Prisjakt ↗</a></div></div></section>
+<section class="track">{% if in_lists %}<div class="tracked">★ In {% for l in in_lists %}<a href="/lists/{{ l.id }}">{{ l.name }}</a>{% if l.target_price %} (target {{ kr(l.target_price) }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+<details {{ '' if in_lists else 'open' }}><summary>{{ '＋ Add to another list or set a target price' if in_lists else '☆ Track this product and get alerts' }}</summary>
+<form class="filterbar" method="post" action="/product/{{ p.id }}/track">
+<label class="grow">List<select name="list_id">{% for l in lists %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></label>
+<label class="grow">or a new list<input name="new_list" placeholder="e.g. Christmas gifts"></label>
+<label class="grow">Alert me at or below (optional)<input name="target" inputmode="numeric" placeholder="kr"></label>
+<button>★ Track</button></form>
+<p class="meta">You'll get an alert when it hits your price, becomes a good deal or reaches a new low. Change this per product on the list page.</p></details></section>
 {% if a %}{% include "_bw.html" %}
 <details class="why"><summary>Why this verdict</summary><ul class="reasons">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></details>
 <figure>{{ svg|safe }}<figcaption><span class="key k-line"></span> cheapest shop each day <span class="key k-typ"></span> usual price <span class="key k-flr"></span> typical sale price ·

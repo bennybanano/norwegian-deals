@@ -13,11 +13,13 @@ def run_now(job=None):
     threading.Thread(target=go, daemon=True).start(); return True
 def running(): return lock.locked()
 def loop():
-    last = None
+    last, last_tracked = None, time.time() - 3 * 3600 + 900     # first tracked check 15 min after start
     while True:
         n = datetime.now(ZoneInfo(config.TZ))
         if n.hour == config.REFRESH_HOUR and last != n.date():
             last = n.date(); run_now()
+        elif time.time() - last_tracked > 3 * 3600 and not running():   # tracked products + alerts every 3 hours
+            last_tracked = time.time(); run_now(ingest.refresh_tracked)
         time.sleep(60)
 def start():
     if config.SCHEDULER: threading.Thread(target=loop, daemon=True).start()

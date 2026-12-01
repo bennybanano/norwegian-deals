@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}My lists · Dealfinder{% endblock %}{% block body %}
+<h1>My lists</h1><p class="sub">Tracked products are checked every 3 hours. Alerts go to your phone when something is worth buying.</p>
+{% if not has_channel %}<p class="warn">🔔 Alerts aren't switched on yet: add your free ntfy topic in <a href="/settings#alerts">Settings</a>.</p>{% endif %}
+<div class="cards">{% for l in mylists %}<a class="card listcard" href="/lists/{{ l.id }}">
+<div class="thumbs">{% for im in l.images %}<img src="{{ im }}" alt="" loading="lazy" onerror="this.remove()">{% endfor %}</div>
+<div class="body"><div class="name">{{ l.name }}</div><div class="meta">{{ l.n }} product{{ '' if l.n == 1 else 's' }}{% if l.n %} · {{ kr(l.now) }} in total{% endif %}</div>
+{% if l.n %}<div class="chips">{% if l.change < -0.5 %}<span class="chip c-good">⬇ {{ kr(-l.change) }} cheaper since added</span>{% elif l.change > 0.5 %}<span class="chip c-bad">⬆ {{ kr(l.change) }} dearer since added</span>{% else %}<span class="chip">No change since added</span>{% endif %}
+{% if l.buy %}<span class="chip c-good">⚡ {{ l.buy }} buy now</span>{% endif %}{% if l.wait %}<span class="chip c-bad">⏳ {{ l.wait }} wait</span>{% endif %}</div>{% endif %}</div></a>{% endfor %}</div>
+<form class="filterbar" method="post" action="/lists"><label class="grow">New list<input name="name" placeholder="e.g. New TV, Christmas gifts" required></label><button>＋ Create</button></form>
+{% if log %}<h2>Recent alerts</h2><div class="offers">{% for g in log %}<a class="orow" href="/product/{{ g.product_id }}"><span class="oshop">{{ g.message }}<span class="meta oname">{{ g.t[:16].replace('T',' ') }} UTC</span></span><span></span><span class="ostock {{ 's-instock' if g.sent else 's-outofstock' }}">{{ 'sent' if g.sent else 'not sent' }}</span></a>{% endfor %}</div>{% endif %}
+{% endblock %}

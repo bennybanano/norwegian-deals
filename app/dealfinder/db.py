@@ -19,6 +19,10 @@ CREATE TABLE IF NOT EXISTS credits(day TEXT PRIMARY KEY, used INTEGER DEFAULT 0)
 CREATE TABLE IF NOT EXISTS calls(t TEXT, action TEXT, params TEXT, status INTEGER, credits INTEGER, secs REAL);
 CREATE TABLE IF NOT EXISTS offers_cache(product_id INTEGER PRIMARY KEY, fetched_at TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS progress(id INTEGER PRIMARY KEY CHECK (id=1), text TEXT, updated TEXT);
+CREATE TABLE IF NOT EXISTS lists(id INTEGER PRIMARY KEY, name TEXT NOT NULL, created TEXT);
+CREATE TABLE IF NOT EXISTS list_items(list_id INTEGER, product_id INTEGER, added_at TEXT, added_price REAL,
+  target_price REAL, rules TEXT, state TEXT, PRIMARY KEY(list_id, product_id));
+CREATE TABLE IF NOT EXISTS alerts_log(t TEXT, product_id INTEGER, list_id INTEGER, kind TEXT, message TEXT, sent INTEGER);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS runs(started TEXT, finished TEXT, summary TEXT);
 """
@@ -40,6 +44,11 @@ def init():
             c.execute(f"ALTER TABLE {t} ADD COLUMN {col}")
     if not c.execute("SELECT 1 FROM categories LIMIT 1").fetchone():
         c.executemany("INSERT INTO categories(id, name) VALUES(?, ?)", config.DEFAULT_CATEGORIES.items())
+    if not c.execute("SELECT 1 FROM lists LIMIT 1").fetchone():          # default list; carry over the old watchlist
+        c.execute("INSERT INTO lists(id, name, created) VALUES(1, 'Tracked', datetime('now'))")
+        c.execute("""INSERT OR IGNORE INTO list_items(list_id, product_id, added_at, added_price, rules)
+                     SELECT 1, p.id, datetime('now'), a.price, '["good","low","target"]' FROM products p
+                     LEFT JOIN assessments a ON a.product_id=p.id WHERE p.watch=1""")
     if get_setting("excluded_shops") is None:
         set_setting("excluded_shops", config.DEFAULT_EXCLUDED_SHOPS)
     c.commit()
