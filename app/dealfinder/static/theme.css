@@ -40,4 +40,4 @@
 .spark .s-line,.chart .line{filter:var(--spark-glow)}
 .decide-buy{background:linear-gradient(135deg,var(--good-bg),var(--surface) 70%)}.decide-wait{background:linear-gradient(135deg,var(--wait-bg),var(--surface) 70%)}
 .sig.big{font-weight:700}
-.progress span{background:var(--green)}
+

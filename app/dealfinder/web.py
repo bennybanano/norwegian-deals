@@ -101,16 +101,26 @@ def set_mode(mode: str = Form("auto")):
 def _start():
     db.init(); ingest.fix_bad_snapshots(); scheduler.start()
 
-def ctx(request, **kw):
-    c = db.conn()
-    pr = c.execute("SELECT text FROM progress WHERE id=1").fetchone()
-    ptxt = pr["text"] if pr and scheduler.running() else ""
+def progress_state():
+    """What the background job is doing, and how far along it is (0-1, or None when unknown)."""
     import re as _re
+    pr = db.conn().execute("SELECT text FROM progress WHERE id=1").fetchone()
+    ptxt = pr["text"] if pr and scheduler.running() else ""
     pct = None
     if ptxt:
         mc, mp = _re.search(r"(\d+)/(\d+)", ptxt), _re.search(r"(\d+) of (\d+)", ptxt)
         if mc: pct = ((int(mc[1]) - 1) + (int(mp[1]) / int(mp[2]) if mp else 0)) / int(mc[2])
         elif mp: pct = int(mp[1]) / int(mp[2])
+    return ptxt, pct
+
+@app.get("/progress")
+def progress_json():
+    ptxt, pct = progress_state()
+    return {"running": scheduler.running(), "text": ptxt, "pct": pct}
+
+def ctx(request, **kw):
+    c = db.conn()
+    ptxt, pct = progress_state()
     kw.update(request=request, credits_month=reef.used_month(), refreshing=scheduler.running(), mode=mode_of(request),
               progress=ptxt, progress_pct=pct, has_key=bool(config.REEF_KEY),
               categories=c.execute("""SELECT DISTINCT c.id, c.name FROM categories c JOIN products p ON p.category_id=c.id

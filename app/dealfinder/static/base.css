@@ -19,9 +19,14 @@ header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .topnav a:hover{color:var(--ink)}.topnav a.on{color:var(--ink);background:var(--surface-2)}
 .gear{color:var(--ink-2);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;transition:transform .4s,background .2s}.gear:hover{transform:rotate(60deg)}.gear.on{background:var(--surface-2);color:var(--ink)}.gear .ic{width:20px;height:20px}
 .dot{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--brand);color:var(--brand-ink);font-size:11px;font-weight:700}
-.progress{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent;overflow:hidden}
-.progress span{display:block;height:100%;min-width:6%;background:var(--brand);position:relative;transition:width 1s}
-.progress span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:shimmer 1.4s infinite}
+.busy{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 7px;margin-left:auto;border:0;border-radius:99px;background:var(--surface-2);color:var(--ink-2);font:600 12px/1 var(--font-body);font-variant-numeric:tabular-nums;position:relative;cursor:pointer;animation:pop .35s;transition:opacity .3s,transform .3s}
+.busy[hidden]{display:none}.busy b:empty{display:none}.busy.out{opacity:0;transform:scale(.8)}
+.busy svg{width:16px;height:16px;flex:none}.busy svg:not(.ic){transform:rotate(-90deg)}.busy circle{fill:none;stroke-width:2.6}
+.busy .trk{stroke:var(--line-strong)}.busy .arc{stroke:var(--green);stroke-dasharray:100;stroke-linecap:round;transition:stroke-dashoffset .8s}
+.busy.indet svg:not(.ic){animation:spin 1s linear infinite}.busy.indet .arc{stroke-dashoffset:72!important}
+.busy .ic{display:none;width:16px;height:16px;color:var(--green)}.busy.done svg:not(.ic){display:none}.busy.done .ic{display:block;animation:pop .3s}
+.busy .tip{position:absolute;top:calc(100% + 8px);right:0;white-space:nowrap;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-weight:500;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .2s,transform .2s}
+.busy.open .tip{opacity:1;transform:none}
 .tabbar{display:none}
 main{max-width:1180px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 40px}
 
@@ -150,6 +155,7 @@ code{font-family:var(--font-num);background:var(--surface-2);padding:1px 5px;bor
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.08)}100%{opacity:1;transform:none}}
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes sheetup{from{transform:translateY(40px);opacity:0}}@keyframes fadein{to{opacity:1}}@keyframes grow{from{transform:scaleX(0)}}
+@keyframes spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 @keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--cbg)}50%{box-shadow:0 0 0 6px transparent}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.spark .s-line,.chart .line{stroke-dashoffset:0}.spark .s-area{opacity:1}}
