@@ -22,3 +22,7 @@ def test_seasonal_drop_downgrades():                # cheaper than ever, but las
 def test_clean_drops_mismatched_offer_but_not_today():
     s = ser(lambda i: 2500); s.iloc[400:420] = 299; s.iloc[-1] = 300
     c, n = clean(s); assert n == 20 and c.iloc[410] == 2500 and c.iloc[-1] == 300
+
+def test_short_history_caps_at_good():              # 90 days flat then a big cut: good, not exceptional
+    s = ser(lambda i: 6000).iloc[-90:].copy(); s.iloc[-3:] = 4000
+    assert assess(s).verdict == "GOOD"

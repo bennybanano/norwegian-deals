@@ -3,11 +3,11 @@ import sqlite3, json, os, threading
 from . import config
 _local = threading.local()
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY, name TEXT, tracked INTEGER DEFAULT 1, last_refresh TEXT);
+CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY, name TEXT, tracked INTEGER DEFAULT 1, last_refresh TEXT, slug TEXT);
 CREATE TABLE IF NOT EXISTS products(
   id INTEGER PRIMARY KEY, name TEXT, brand TEXT, category_id INTEGER, image TEXT, url TEXT,
   rank_in_category INTEGER, rating REAL, rating_count INTEGER, offer_count INTEGER, lowest_price REAL,
-  last_seen TEXT, history_fetched_at TEXT, history_starts TEXT, tracked INTEGER DEFAULT 1);
+  last_seen TEXT, history_fetched_at TEXT, history_starts TEXT, tracked INTEGER DEFAULT 1, page_fetched_at TEXT);
 CREATE TABLE IF NOT EXISTS points(
   product_id INTEGER, date TEXT, price REAL, shop TEXT, member INTEGER DEFAULT 0, source TEXT,
   PRIMARY KEY(product_id, date, shop, price));
@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS assessments(
 CREATE TABLE IF NOT EXISTS credits(day TEXT PRIMARY KEY, used INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS calls(t TEXT, action TEXT, params TEXT, status INTEGER, credits INTEGER, secs REAL);
 CREATE TABLE IF NOT EXISTS offers_cache(product_id INTEGER PRIMARY KEY, fetched_at TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS progress(id INTEGER PRIMARY KEY CHECK (id=1), text TEXT, updated TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS runs(started TEXT, finished TEXT, summary TEXT);
 """
@@ -32,6 +33,9 @@ def conn():
     return c
 def init():
     c = conn(); c.executescript(SCHEMA)
+    for t, col in (("categories", "slug TEXT"), ("products", "page_fetched_at TEXT")):   # upgrades from v1
+        if col.split()[0] not in [r[1] for r in c.execute(f"PRAGMA table_info({t})")]:
+            c.execute(f"ALTER TABLE {t} ADD COLUMN {col}")
     if not c.execute("SELECT 1 FROM categories LIMIT 1").fetchone():
         c.executemany("INSERT INTO categories(id, name) VALUES(?, ?)", config.DEFAULT_CATEGORIES.items())
     if get_setting("excluded_shops") is None:

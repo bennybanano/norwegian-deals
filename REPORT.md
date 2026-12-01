@@ -155,6 +155,25 @@ year-long data: a **seasonal rule** (downgrades a deal when the price fell 10%+ 
 and a **junk-price cleaner** (ignores days far below the surrounding 2-month median, e.g. a 299 kr offer on 2,500 kr
 headphones). Together: flagged deals beaten within 30 days 20.4%, against 21.6% for the frozen method and 39% base rate.
 
+## 6e. Free mode, no running cost (1 Dec 2026)
+
+At the user's request the app no longer needs a paid data source. Updates read Prisjakt's public category pages
+(44 most popular products each, popularity rank, lowest price) and product pages (3 months of history with shops,
+every current offer), both allowed by prisjakt.no/robots.txt, one request every 3 s, once a night. The app stores
+its own daily record, so history grows by itself. ReefAPI is now an optional button for a product's full
+multi-year history (2 prepaid credits).
+
+| Verdict quality (85 products, Jun 2025 to Oct 2026) | Flagged deals beaten >3% within 30 days |
+|---|---|
+| Full history | 20.4% |
+| Only the last 3 months (free mode at first) | 22.4% |
+| Random day | 39% |
+
+"Exceptional" was less reliable on 3 months (18% vs 11.5% beaten), so it now needs 6 months of history; until then
+the top rating is "Good deal". Tested: 2 categories (78 products) updated with zero paid calls in 5 minutes; every
+product page loads; the Docker image works from an empty data folder with no key. Risk: if Prisjakt changes its
+page layout, updates fail until the page reader is adjusted.
+
 ## 7. Limitations and open questions
 
 1. **Long-history validation is pending.** It needs a ReefAPI key (free tier: about 400 two-year histories).

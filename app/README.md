@@ -6,8 +6,14 @@ own price history (from Prisjakt, via ReefAPI), not against the shop's "before" 
 - **Deals**: products worth buying now, with a one-line reason, filters for verdict, % under typical,
   confidence, category, popularity and sorting.
 - **Popular**: Prisjakt's popularity ranking per category, with today's verdict.
-- **Product**: 2-year chart with typical price and sale floor, full explanation, current shop offers.
-- **Search**: your own products for free, all of Prisjakt for 2 credits.
+- **Product**: price chart with typical price and sale floor, full explanation, every shop's current offer.
+- **Search**: your own products, or paste any prisjakt.no product link to add it.
+
+**No running cost.** Data comes from Prisjakt's public category and product pages (allowed by prisjakt.no's
+robots.txt), read slowly (one page every 3 s) once a night. Each product page carries 3 months of price
+history; the app then keeps its own daily record, so the history grows longer every month it runs.
+ReefAPI is optional: with a key, a button checks a product against its full multi-year history using
+prepaid credits (2 per product, credits never expire, no subscription).
 
 ## How the verdict works
 Today's price is compared with what the product has actually cost, day by day, over the past year:
@@ -15,8 +21,9 @@ how rarely it has been this cheap, how far under the typical (median) price it i
 recurring sale level, whether the price is drifting down over the product's life, and whether it got much
 cheaper in the month after this date last year (seasonal goods). Mobile-operator prices (need a
 subscription) and implausible one-off prices are ignored. Validated on 85 popular products over
-Jun 2025 to Oct 2026: deals it flags were beaten by more than 3% within 30 days 20% of the time,
-against 39% for a random day and 28% for shop sale banners.
+Jun 2025 to Oct 2026: deals it flags were beaten by more than 3% within 30 days 20% of the time with full
+history and 22% with only 3 months of history, against 39% for a random day and 28% for shop sale banners.
+With under 6 months of history the top rating is "Good deal"; "Exceptional" unlocks once the record is longer.
 
 ## Install on Unraid
 1. Copy this folder to the server, e.g. `/mnt/user/appdata/dealfinder-src`.
@@ -29,32 +36,25 @@ against 39% for a random day and 28% for shop sale banners.
 3. Docker tab → Add Container:
    - Repository `dealfinder:latest`, Network `bridge`, port `8080` → `8080`
    - Path `/data` → `/mnt/user/appdata/dealfinder`
-   - Variable `REEFAPI_KEY` = your key from reefapi.com (mask it)
-   - Optional variables: `DAILY_CREDIT_CAP` (400), `MONTHLY_CREDIT_CAP` (5000), `PAGES_PER_CATEGORY` (2),
-     `REFRESH_HOUR` (5, Oslo time)
-4. Open `http://<server>:8080`, go to **Settings**, press **Run refresh now** once.
+   - Optional variables: `REFRESH_HOUR` (5, Oslo time), `PAGES_PER_CATEGORY` (1 = 44 most popular products),
+     `REEFAPI_KEY` (optional, for full-history checks; mask it)
+4. Open `http://<server>:8080`, go to **Settings**, press **Update now** once. The first update reads about
+   1,000 pages and takes about an hour; it runs in the background. After that it updates itself every night.
 
-Or with Docker Compose: put `REEFAPI_KEY=...` in a `.env` file next to `docker-compose.yml`, then `docker compose up -d --build`.
+Or with Docker Compose: `docker compose up -d --build` (an optional key goes in a `.env` file as `REEFAPI_KEY=...`).
 
-## Costs (ReefAPI credits)
-| What | Credits |
-|---|---|
-| Nightly: each tracked category page (24 products) | 1 |
-| First time a product is seen: full history | 2 |
-| Weekly re-check of phones whose lowest price is an operator's | 2 |
-| Loading shop offers on a product page | 1 |
-| Searching all of Prisjakt / adding a product | 2 / 3 |
-
-The 24 default categories at 2 pages each: ~48 credits a night (~1,450 a month) plus a one-off ~2,300 to
-backfill about 1,150 products. Roughly 2–4 USD a month after the first month. Hard caps stop all
-spending when reached; usage is shown in the header and under Settings. With the default daily cap the
-first backfill takes about 6 nights; raise `DAILY_CREDIT_CAP` to 2500 for the first night to do it at once.
+## Costs
+Nothing, unless you use the optional full-history button: 2 prepaid ReefAPI credits per product
+(1,000 free on signup; credits never expire). Hard caps (`DAILY_CREDIT_CAP` 60, `MONTHLY_CREDIT_CAP` 200)
+stop any spending beyond that.
 
 ## Data notes
 - Prices reach Prisjakt about 1–1.5 hours after a shop changes them (measured on 38 changes).
-- The offers list shows one offer per shop, usually its cheapest colour or size.
+- If the app is off for more than a few months, the gap is bridged by Prisjakt's 3 months of page history
+  when it starts again; anything older than that is not recoverable for free.
+- If Prisjakt changes its page layout, updates will fail until the page reader is adjusted (shown under Settings).
 - "Member price" means the lowest price needs the shop's (free) membership club.
-- Data © Prisjakt, retrieved through ReefAPI. For personal use.
+- Data © Prisjakt. For personal use only.
 
 ## Development
 `pip install -r requirements.txt pytest`, `python -m pytest tests`,

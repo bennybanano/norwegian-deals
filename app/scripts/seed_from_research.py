@@ -10,5 +10,5 @@ for pid, v in d.items():
     ingest.upsert_product(pid, name=v["name"], category_id=v["cat_id"], rank_in_category=v["rank"],
                           url=f"https://www.prisjakt.no/product.php?p={pid}",
                           image=f"https://pricespy-75b8.kxcdn.com/product/standard/280/{pid}.jpg")
-    ingest.store_history(pid, v["history"])
+    ingest.store_reef_history(pid, v["history"])
 print("assessed", ingest.assess_all())

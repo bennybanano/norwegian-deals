@@ -4,15 +4,17 @@ DATA_DIR = os.environ.get("DATA_DIR", "/data")
 DB_PATH = os.path.join(DATA_DIR, "dealfinder.sqlite")
 REEF_KEY = os.environ.get("REEFAPI_KEY", "")
 REEF_URL = os.environ.get("REEFAPI_URL", "https://api.reefapi.com/prisjakt/v1")
-DAILY_CREDIT_CAP = int(os.environ.get("DAILY_CREDIT_CAP", "400"))       # hard stop per day
-MONTHLY_CREDIT_CAP = int(os.environ.get("MONTHLY_CREDIT_CAP", "5000"))  # hard stop per calendar month
-PAGES_PER_CATEGORY = int(os.environ.get("PAGES_PER_CATEGORY", "2"))     # 24 products per page, by popularity
+# ReefAPI is optional and only used when you press a "full history" button (prepaid credits, no subscription)
+DAILY_CREDIT_CAP = int(os.environ.get("DAILY_CREDIT_CAP", "60"))        # hard stop per day
+MONTHLY_CREDIT_CAP = int(os.environ.get("MONTHLY_CREDIT_CAP", "200"))   # hard stop per calendar month
+PAGES_PER_CATEGORY = int(os.environ.get("PAGES_PER_CATEGORY", "1"))     # 44 products per page, by popularity
+PAGE_REFRESH_DAYS = int(os.environ.get("PAGE_REFRESH_DAYS", "14"))      # re-read a product page this often
 REFRESH_HOUR = int(os.environ.get("REFRESH_HOUR", "5"))                 # local hour (Europe/Oslo) for the nightly job
-SCHEDULER = os.environ.get("SCHEDULER", "on") == "on"
+SCHEDULER = os.environ.get("SCHEDULER", "on") == "on"                  # free nightly update from Prisjakt pages
 TZ = "Europe/Oslo"
 UA = "dealfinder/1.0 (personal, self-hosted)"
 
-DEFAULT_CATEGORIES = {   # Prisjakt.no category ids, verified 2026-12-01
+DEFAULT_CATEGORIES = {   # Prisjakt.no category ids, verified 2026-12-01 (slugs are looked up on first update)
     103: "Mobiltelefoner", 107: "TV", 148: "Hodetelefoner", 1594: "Nettbrett", 401: "Spillkonsoller",
     1808: "Smartklokker", 520: "Robotstøvsuger", 515: "Støvsugere", 326: "Objektiver", 1807: "Droner",
     2103: "Elsykler", 530: "Kjøleskap", 523: "Oppvaskmaskiner", 513: "Vaskemaskin", 514: "Tørketromler",

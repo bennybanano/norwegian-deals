@@ -7,15 +7,14 @@
 <ul class="reasons">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul>
 <dl class="facts"><div><dt>Typical</dt><dd>{{ kr(m.typical) }}</dd></div><div><dt>Sale floor</dt><dd>{{ kr(m.floor10) }}</dd></div>
 <div><dt>Lowest ever</dt><dd>{{ kr(low) }}</dd></div><div><dt>History from</dt><dd>{{ hist_from }}</dd></div></dl></section>
-<figure>{{ svg|safe }}<figcaption>Lowest price across Norwegian shops, last 2 years{% if excluded %} (excluding {{ excluded|length }} operator/excluded shops){% endif %}</figcaption></figure>
+<figure>{{ svg|safe }}<figcaption>Lowest price across Norwegian shops{% if excluded %}, ignoring {{ excluded|length }} excluded shops{% endif %}.
+{% if p.history_fetched_at %}Full history from {{ (p.history_starts or '')[:10] }} (ReefAPI){% else %}History: Prisjakt's last 3 months plus this app's own daily record{% endif %}.</figcaption></figure>
+{% if has_key and not p.history_fetched_at %}<form method="post" action="/product/{{ p.id }}/history"><button class="ghost">Check against full multi-year history (2 prepaid credits)</button></form>{% endif %}
 {% else %}<p class="warn">No usable price history yet.</p>{% endif %}
 <section><h2>Shops</h2>
-{% if offers is none %}<form method="post" action="/product/{{ p.id }}/offers"><button>Load current offers (1 credit)</button></form>
-{% else %}<p class="meta">Fetched {{ offers_at[:16].replace('T',' ') }} UTC. Prisjakt shows one offer per shop, usually its cheapest colour or size.</p>
-<table class="list"><thead><tr><th>Shop</th><th class="n">Price</th><th class="n">Incl. shipping</th><th>Stock</th><th></th></tr></thead><tbody>
-{% for o in offers if o.condition == 'new' %}<tr class="{{ 'dim' if o.shop.name in excluded }}"><td>{{ o.shop.name }}{% if o.shop.marketplace %} <span class="tag">marketplace</span>{% endif %}{% if o.membership_program %} <span class="tag">{{ o.membership_program }}</span>{% endif %}</td>
-<td class="n">{{ kr(o.price) }}</td><td class="n">{{ kr(o.price_incl_shipping) }}</td><td>{{ (o.stock_status or '').replace('_',' ') }}</td>
-<td>{% if o.outbound_url %}<a href="{{ o.outbound_url }}" target="_blank" rel="noopener">Go</a>{% endif %}</td></tr>{% endfor %}</tbody></table>
-<form method="post" action="/product/{{ p.id }}/offers"><button class="ghost">Reload (1 credit)</button></form>{% endif %}</section>
-<form method="post" action="/product/{{ p.id }}/history"><button class="ghost">Re-fetch full history (2 credits)</button></form>
+{% if offers %}<p class="meta">From Prisjakt, {{ offers_at[:16].replace('T',' ') }} UTC. Excluded shops are greyed out. Open the product on Prisjakt to go to a shop.</p>
+<table class="list"><thead><tr><th>Shop</th><th>Offer</th><th class="n">Price</th><th>Stock</th></tr></thead><tbody>
+{% for o in offers if o.condition == 'new' %}<tr class="{{ 'dim' if o.shop in excluded }}"><td>{{ o.shop }}{% if o.member %} <span class="tag">member price</span>{% endif %}</td>
+<td class="meta">{{ o.name }}</td><td class="n">{{ kr(o.price) }}</td><td>{{ o.stock|stock }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="meta">No current offers.</p>{% endif %}</section>
 {% endblock %}

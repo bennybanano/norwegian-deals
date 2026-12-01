@@ -1,39 +1,119 @@
-"""Getting data in: nightly category refresh, history backfill, on-demand lookups, and scoring."""
-import json, logging, traceback
+"""Getting data in. Free by default: Prisjakt's public category and product pages (3 months of history per
+product, then our own daily snapshots build the long history). ReefAPI is optional and only used when you ask
+for a product's full multi-year history (2 prepaid credits)."""
+import json, logging, re
 from datetime import datetime, timezone, timedelta
-import pandas as pd
-from . import db, reef, analysis
+from . import db, reef, analysis, pjpages, config
 log = logging.getLogger("dealfinder")
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
+def ago(days): return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+def set_progress(text):
+    db.conn().execute("INSERT OR REPLACE INTO progress VALUES(1, ?, ?)", (text, now())); db.conn().commit()
 
 # ---------------------------------------------------------------- storage helpers
 def upsert_product(pid, **f):
-    c = db.conn()
-    c.execute("INSERT OR IGNORE INTO products(id) VALUES(?)", (pid,))
+    c = db.conn(); c.execute("INSERT OR IGNORE INTO products(id) VALUES(?)", (pid,))
     f = {k: v for k, v in f.items() if v is not None}
     if f: c.execute(f"UPDATE products SET {', '.join(k + '=?' for k in f)} WHERE id=?", (*f.values(), pid))
 
-def store_history(pid, data):
-    c = db.conn(); n = 0
-    for p in data.get("points") or []:
-        c.execute("INSERT OR IGNORE INTO points VALUES(?,?,?,?,?,?)", (pid, p["date"], float(p["price"]),
-                  (p.get("shop") or {}).get("name"), 1 if p.get("member_price") else 0, "history")); n += 1
-    upsert_product(pid, history_fetched_at=now(), history_starts=data.get("history_starts"))
-    c.commit(); return n
+def _store_points(pid, pts, source):
+    c = db.conn()
+    for p in pts:
+        c.execute("INSERT OR IGNORE INTO points VALUES(?,?,?,?,?,?)",
+                  (pid, p["date"], float(p["price"]), p.get("shop"), 1 if p.get("member") else 0, source))
 
-def fetch_history(pid, time_range="all"):
-    return store_history(pid, reef.call("price_history", product_id=int(pid), time_range=time_range))
+def store_reef_history(pid, data):
+    _store_points(pid, [dict(date=p["date"], price=p["price"], shop=(p.get("shop") or {}).get("name"),
+                             member=p.get("member_price")) for p in data.get("points") or []], "history")
+    upsert_product(pid, history_fetched_at=now(), history_starts=data.get("history_starts")); db.conn().commit()
 
 def add_snapshot(pid, price):
-    """Today's market-lowest price from the category page; stored only when it differs from the last known point."""
+    """Today's lowest price from the category page; stored only when it differs from the last known point.
+    Skipped when the current lowest comes from an excluded shop (e.g. operator phone prices)."""
     c = db.conn()
-    last = c.execute("SELECT price FROM points WHERE product_id=? ORDER BY date DESC LIMIT 1", (pid,)).fetchone()
+    last = c.execute("SELECT price, shop FROM points WHERE product_id=? ORDER BY date DESC LIMIT 1", (pid,)).fetchone()
+    if last and last["shop"] in set(db.get_setting("excluded_shops", [])): return False
     if price and (not last or abs(last["price"] - price) > 0.5):
         c.execute("INSERT OR IGNORE INTO points VALUES(?,?,?,?,?,?)", (pid, now(), float(price), None, 0, "snapshot"))
+    return True
 
 def points(pid):
     return [dict(date=r["date"], price=r["price"], shopName=r["shop"], member=r["member"])
             for r in db.conn().execute("SELECT * FROM points WHERE product_id=? ORDER BY date", (pid,))]
+
+# ---------------------------------------------------------------- free source: Prisjakt pages
+def read_product_page(pid):
+    """Free: 3 months of history with shops, all current offers, name/image/category. Adds the product if new."""
+    d = pjpages.product(pid)
+    if not d["history"] and not d["offers"]: raise ValueError(f"Prisjakt has no data for product {pid}")
+    _store_points(pid, d["history"], "page")
+    f = dict(page_fetched_at=now(), url=f"{pjpages.BASE}/product.php?p={int(pid)}")
+    c = db.conn()
+    if not c.execute("SELECT name FROM products WHERE id=? AND name IS NOT NULL", (pid,)).fetchone():
+        f.update(name=d["name"], image=d["image"])
+    if d["category"]:
+        cid, cname = d["category"]
+        c.execute("INSERT OR IGNORE INTO categories(id, name, tracked) VALUES(?,?,0)", (cid, cname))
+        if not c.execute("SELECT category_id FROM products WHERE id=? AND category_id IS NOT NULL", (pid,)).fetchone():
+            f["category_id"] = cid
+    upsert_product(pid, **f)
+    c.execute("INSERT OR REPLACE INTO offers_cache VALUES(?,?,?)", (pid, now(), json.dumps(d["offers"], ensure_ascii=False)))
+    c.commit(); return d
+
+def update_category(cat_id, pages=None, label=""):
+    c = db.conn(); pages = pages or config.PAGES_PER_CATEGORY
+    row = c.execute("SELECT * FROM categories WHERE id=?", (cat_id,)).fetchone()
+    slug = row["slug"] if row and row["slug"] else pjpages.slug_for(cat_id)
+    c.execute("UPDATE categories SET slug=? WHERE id=?", (slug, cat_id))
+    seen, need_page = [], []
+    for page in range(pages):
+        d = pjpages.category(slug, offset=page * 44)
+        if d.get("name"): c.execute("UPDATE categories SET name=? WHERE id=?", (d["name"], cat_id))
+        for r in d["products"]:
+            upsert_product(r["id"], name=r["name"], brand=r["brand"], category_id=cat_id, image=r["image"],
+                           url=f"{pjpages.BASE}/product.php?p={r['id']}", rank_in_category=r["rank"],
+                           rating=r["rating"], rating_count=r["rating_count"], offer_count=r["offer_count"],
+                           lowest_price=r["price"], last_seen=now())
+            usable = add_snapshot(r["id"], r["price"]); seen.append(r["id"])
+            p = c.execute("SELECT page_fetched_at FROM products WHERE id=?", (r["id"],)).fetchone()
+            # read the product page when new, stale, or when its lowest price is set by an excluded shop
+            if not p["page_fetched_at"] or p["page_fetched_at"] < ago(config.PAGE_REFRESH_DAYS) or not usable:
+                need_page.append(r["id"])
+        if len(d["products"]) < 44: break
+    c.commit()
+    for i, pid in enumerate(need_page, 1):
+        set_progress(f"{label}{row['name'] if row else cat_id}: reading product {i} of {len(need_page)}")
+        try: read_product_page(pid)
+        except Exception as e: log.warning("product page %s: %s", pid, e)
+    for pid in seen: assess_product(pid)
+    c.execute("UPDATE categories SET last_refresh=? WHERE id=?", (now(), cat_id)); c.commit()
+    return len(seen), len(need_page)
+
+def update_all():
+    """The free nightly job (also the 'Update now' button). Uses no credits."""
+    t0 = now(); s = {"categories": 0, "products_seen": 0, "pages_read": 0, "errors": []}
+    cats = db.conn().execute("SELECT id, name FROM categories WHERE tracked=1 ORDER BY name").fetchall()
+    for i, cat in enumerate(cats, 1):
+        try:
+            n, k = update_category(cat["id"], label=f"Category {i}/{len(cats)} · ")
+            s["categories"] += 1; s["products_seen"] += n; s["pages_read"] += k
+        except Exception as e:
+            s["errors"].append(f"{cat['name']}: {str(e)[:120]}"); log.exception("category %s", cat["id"])
+    set_progress("")
+    db.conn().execute("INSERT INTO runs VALUES(?,?,?)", (t0, now(), json.dumps(s, ensure_ascii=False))); db.conn().commit()
+    log.info("update done: %s", s); return s
+
+# ---------------------------------------------------------------- optional paid source: ReefAPI full history
+def full_history(pid):
+    store_reef_history(pid, reef.call("price_history", product_id=int(pid), time_range="all")); assess_product(pid)
+    db.conn().commit()
+
+def search_remote(q): return reef.call("search", query=q).get("results") or []
+
+def parse_product_ref(text):
+    """A Prisjakt product link or number -> product id."""
+    m = re.search(r"[?&]p=(\d+)", text) or re.fullmatch(r"\s*(\d{4,9})\s*", text)
+    return int(m.group(1)) if m else None
 
 # ---------------------------------------------------------------- scoring
 def series(pid, excluded=None):
@@ -48,9 +128,9 @@ def assess_product(pid, excluded=None):
     if s.empty or s.dropna().empty:
         c.execute("DELETE FROM assessments WHERE product_id=?", (pid,)); return None
     a = analysis.assess(s)
+    if n_bad: a.reasons.append(f"Ignored {n_bad} day(s) of implausibly low prices (likely a mismatched offer)")
     kept = [p for p in pts if p["shopName"] not in excluded]
     member = bool(kept and kept[-1]["member"])
-    if n_bad: a.reasons.append(f"Ignored {n_bad} day(s) of implausibly low prices (likely a mismatched offer)")
     if member: a.reasons.append("Current lowest price requires the shop's membership club")
     m = a.metrics; typical = m.get("typical"); ref = m.get("ref") or typical
     c.execute("INSERT OR REPLACE INTO assessments VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (pid, now(), a.price, a.verdict,
@@ -66,89 +146,12 @@ def assess_all():
         except Exception: log.exception("assess %s", pid)
     db.conn().commit(); return len(ids)
 
-# ---------------------------------------------------------------- nightly refresh
-def refresh_category(cat_id, pages):
-    seen = []
-    for page in range(1, pages + 1):
-        d = reef.call("category", category_id=int(cat_id), page=page)
-        cat = d.get("category") or {}
-        if isinstance(cat, dict) and cat.get("name"):
-            db.conn().execute("UPDATE categories SET name=? WHERE id=?", (cat["name"], cat_id))
-        for r in d.get("results") or []:
-            if r.get("row_type", "product") != "product": continue
-            pid = int(r["product_id"])
-            upsert_product(pid, name=r.get("title"), brand=r.get("brand"), category_id=cat_id, image=r.get("image"),
-                           url=r.get("url"), rank_in_category=r.get("popularity_rank_in_category"), rating=r.get("rating"),
-                           rating_count=r.get("rating_count"), offer_count=r.get("offer_count"),
-                           lowest_price=r.get("lowest_price"), last_seen=now())
-            add_snapshot(pid, r.get("lowest_price")); seen.append(pid)
-        if not d.get("has_more"): break
-    db.conn().execute("UPDATE categories SET last_refresh=? WHERE id=?", (now(), cat_id)); db.conn().commit()
-    return seen
-
-def nightly(pages=None):
-    from . import config
-    pages = pages or config.PAGES_PER_CATEGORY
-    t0 = now(); summary = {"categories": 0, "products_seen": 0, "backfilled": 0, "resynced": 0, "errors": []}
-    c = db.conn()
-    for cat in c.execute("SELECT id FROM categories WHERE tracked=1").fetchall():
-        try: summary["products_seen"] += len(refresh_category(cat["id"], pages)); summary["categories"] += 1
-        except reef.BudgetExceeded as e: summary["errors"].append(str(e)); break
-        except Exception as e: summary["errors"].append(f"category {cat['id']}: {e}")
-    # products never backfilled: full history (2 credits each), most popular first
-    for r in c.execute("SELECT id FROM products WHERE history_fetched_at IS NULL ORDER BY rank_in_category").fetchall():
-        try: fetch_history(r["id"]); summary["backfilled"] += 1
-        except reef.BudgetExceeded as e: summary["errors"].append(str(e)); break
-        except Exception as e: summary["errors"].append(f"history {r['id']}: {e}")
-    # products whose lowest price is set by an excluded shop (phones): the category price is not usable,
-    # so re-pull shop-attributed history weekly
-    excluded = set(db.get_setting("excluded_shops", []))
-    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
-    for r in c.execute("SELECT id FROM products WHERE history_fetched_at < ?", (week_ago,)).fetchall():
-        last = c.execute("SELECT shop FROM points WHERE product_id=? AND source='history' ORDER BY date DESC LIMIT 1",
-                         (r["id"],)).fetchone()
-        if last and last["shop"] in excluded:
-            try: fetch_history(r["id"], "3m"); summary["resynced"] += 1
-            except reef.BudgetExceeded as e: summary["errors"].append(str(e)); break
-            except Exception as e: summary["errors"].append(f"resync {r['id']}: {e}")
-    summary["assessed"] = assess_all()
-    c.execute("INSERT INTO runs VALUES(?,?,?)", (t0, now(), json.dumps(summary, ensure_ascii=False))); c.commit()
-    log.info("nightly done: %s", summary); return summary
-
-# ---------------------------------------------------------------- on demand
-def lookup(pid):
-    """Add any Prisjakt product (3 credits: details + full history)."""
-    p = reef.call("product", product_id=int(pid)).get("product") or {}
-    cat = p.get("category") or {}; rank = p.get("popularity_rank") or {}
-    cid = int(cat["category_id"]) if cat.get("category_id") else None
-    if cid: db.conn().execute("INSERT OR IGNORE INTO categories(id, name, tracked) VALUES(?,?,0)", (cid, cat.get("name")))
-    upsert_product(int(pid), name=p.get("title"), brand=(p.get("brand") or {}).get("name"), category_id=cid,
-                   image=p.get("image"), url=p.get("url"), rank_in_category=rank.get("in_category"),
-                   rating=p.get("rating"), rating_count=p.get("rating_count"), offer_count=p.get("offer_count"),
-                   lowest_price=p.get("lowest_price"), last_seen=now())
-    fetch_history(int(pid)); assess_product(int(pid)); db.conn().commit()
-
-def search_remote(q):
-    return reef.call("search", query=q).get("results") or []
-
-def offers(pid, max_age_h=6):
-    c = db.conn(); r = c.execute("SELECT * FROM offers_cache WHERE product_id=?", (pid,)).fetchone()
-    if r and datetime.fromisoformat(r["fetched_at"]) > datetime.now(timezone.utc) - timedelta(hours=max_age_h):
-        return json.loads(r["data"]), r["fetched_at"]
-    d = reef.call("offers", product_id=int(pid))
-    c.execute("INSERT OR REPLACE INTO offers_cache VALUES(?,?,?)", (pid, now(), json.dumps(d, ensure_ascii=False))); c.commit()
-    return d, now()
-
 def resolve_category(text):
-    """Accept a Prisjakt category id or a prisjakt.no/c/... link (resolved from the public category page, free)."""
-    import re, urllib.request
-    from . import config
+    """A Prisjakt category number or prisjakt.no/c/... link -> (id, name). Free."""
     text = text.strip()
     if text.isdigit(): return int(text), None
     m = re.search(r"prisjakt\.no/c/([\w\-]+)", text)
     if not m: raise ValueError("Paste a category number or a prisjakt.no/c/... link")
-    req = urllib.request.Request(f"https://www.prisjakt.no/c/{m.group(1)}", headers={"User-Agent": config.UA})
-    h = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace").replace('\\"', '"')
-    cid = re.search(r'"categories":\[\{"id":"(\d+)"\}\]', h); name = re.search(r"<h1[^>]*>(.*?)</h1>", h)
-    if not cid: raise ValueError("Could not find the category number on that page")
-    return int(cid.group(1)), re.sub("<[^>]+>", "", name.group(1)) if name else None
+    d = pjpages.category(m.group(1))
+    if not d["category_id"]: raise ValueError("Could not find the category number on that page")
+    return d["category_id"], d.get("name")

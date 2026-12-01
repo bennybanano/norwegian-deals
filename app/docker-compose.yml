@@ -6,9 +6,7 @@ services:
     ports: ["8080:8080"]
     volumes: ["/mnt/user/appdata/dealfinder:/data"]
     environment:
-      REEFAPI_KEY: ${REEFAPI_KEY}      # put it in a .env file next to this one, never in git
-      DAILY_CREDIT_CAP: "400"
-      MONTHLY_CREDIT_CAP: "5000"
-      PAGES_PER_CATEGORY: "2"
       REFRESH_HOUR: "5"
+      PAGES_PER_CATEGORY: "1"
+      # REEFAPI_KEY: ${REEFAPI_KEY}   # optional; put it in a .env file next to this one, never in git
     restart: unless-stopped

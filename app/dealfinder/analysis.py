@@ -180,6 +180,10 @@ def assess(s: pd.Series, t=None, window=365, jitter=0.02) -> Assessment:
     if ly is not None and ly >= 0.10:
         reasons.append(f"Last year it fell another {ly:.0%} in the month after this date: likely seasonal")
         if verdict in ("EXCEPTIONAL", "GOOD"): verdict = "FAIR-SALE"
+    # With under 6 months of history, "lowest ever" is not meaningful (validated: EXCEPTIONAL on 3-month history was
+    # beaten within 30 days 18% of the time vs 11.5% on full history), so the top label needs a longer record.
+    if verdict == "EXCEPTIONAL" and n < 180:
+        verdict = "GOOD"; reasons.append("Rated 'good' rather than 'exceptional' until there are 6 months of history")
     if verdict == "FAIR-SALE" and n_eps >= 3 and days_since is not None and days_since <= 60:
         reasons.append("Recurring sale level: likely to come around again")
 

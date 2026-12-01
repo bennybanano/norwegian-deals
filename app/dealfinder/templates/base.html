@@ -5,6 +5,6 @@
 <a href="/popular" class="{{ 'on' if request.url.path.startswith('/popular') }}">Popular</a>
 <a href="/search" class="{{ 'on' if request.url.path.startswith('/search') }}">Search</a>
 <a href="/settings" class="{{ 'on' if request.url.path.startswith('/settings') }}">Settings</a></nav>
-<span class="credits" title="ReefAPI credits used">{{ credits_today }}/{{ cap_day }} today · {{ credits_month }}/{{ cap_month }} month{% if refreshing %} · refreshing…{% endif %}</span></header>
-<main>{% if not has_key %}<p class="warn">No REEFAPI_KEY set: showing stored data only.</p>{% endif %}
+<span class="credits">{% if refreshing %}Updating… {{ progress }}{% elif has_key %}<span title="Prepaid ReefAPI credits used by this app">{{ credits_month }} credits used this month</span>{% endif %}</span></header>
+<main>
 {% if msg %}<p class="warn">{{ msg }}</p>{% endif %}{% block body %}{% endblock %}</main></body></html>
