@@ -25,23 +25,14 @@ Jun 2025 to Oct 2026: deals it flags were beaten by more than 3% within 30 days 
 history and 22% with only 3 months of history, against 39% for a random day and 28% for shop sale banners.
 With under 6 months of history the top rating is "Good deal"; "Exceptional" unlocks once the record is longer.
 
-## Install on Unraid
-1. Copy this folder to the server, e.g. `/mnt/user/appdata/dealfinder-src`.
-2. In the Unraid terminal:
-   ```
-   cd /mnt/user/appdata/dealfinder-src
-   docker build -t dealfinder:latest .
-   mkdir -p /mnt/user/appdata/dealfinder && chown 99:100 /mnt/user/appdata/dealfinder
-   ```
-3. Docker tab → Add Container:
-   - Repository `dealfinder:latest`, Network `bridge`, port `8080` → `8080`
-   - Path `/data` → `/mnt/user/appdata/dealfinder`
-   - Optional variables: `REFRESH_HOUR` (5, Oslo time), `PAGES_PER_CATEGORY` (1 = 44 most popular products),
-     `REEFAPI_KEY` (optional, for full-history checks; mask it)
-4. Open `http://<server>:8080`, go to **Settings**, press **Update now** once. The first update reads about
-   1,000 pages and takes about an hour; it runs in the background. After that it updates itself every night.
-
-Or with Docker Compose: `docker compose up -d --build` (an optional key goes in a `.env` file as `REEFAPI_KEY=...`).
+## Install on Unraid (SSH only)
+```
+curl -fsSL https://raw.githubusercontent.com/bennybanano/norwegian-deals/main/app/scripts/install.sh | bash
+```
+That downloads the code to `/mnt/user/appdata/dealfinder-src`, builds the image, starts the container on port
+8080 with its data in `/mnt/user/appdata/dealfinder`, and starts the first update (about an hour, in the
+background). Run the same command again to update. Another port: put `PORT=8085` in front of `bash`.
+Stop and remove: `docker rm -f dealfinder`.
 
 ## Costs
 Nothing, unless you use the optional full-history button: 2 prepaid ReefAPI credits per product
