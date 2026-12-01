@@ -29,9 +29,9 @@ With under 6 months of history the top rating is "Good deal"; "Exceptional" unlo
 ```
 curl -fsSL https://raw.githubusercontent.com/bennybanano/norwegian-deals/main/app/scripts/install.sh | bash
 ```
-That downloads the code to `/mnt/user/appdata/dealfinder-src`, builds the image, starts the container on port
-8080 with its data in `/mnt/user/appdata/dealfinder`, and starts the first update (about an hour, in the
-background). Run the same command again to update. Another port: put `PORT=8085` in front of `bash`.
+That downloads the code to `/mnt/user/appdata/dealfinder-src`, builds the image, starts the container on the first free port from
+8080 (remembered for later updates) with its data in `/mnt/user/appdata/dealfinder`, and starts the first update (about an hour, in the
+background). Run the same command again to update. A specific port: put `PORT=8085` in front of `bash`.
 Stop and remove: `docker rm -f dealfinder`.
 
 ## Costs
