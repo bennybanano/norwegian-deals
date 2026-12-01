@@ -19,9 +19,10 @@
 <a class="btn ghost" href="{{ p.url }}" target="_blank" rel="noopener">Prisjakt{{ icon('ext') }}</a></div></div></section>
 {% if a %}{% include "_bw.html" %}
 <section class="panel pchart" id="pchart" data-series='{{ series|safe }}'>
-<div class="pc-head"><div class="pc-ranges"></div></div>
+<div class="pc-head"><div class="pc-ranges"></div><button type="button" class="pc-expand ghost" aria-label="Expand chart">{{ icon('expand') }}</button></div>
+<div class="pc-stats"></div>
 <div class="pc-wrap"><div class="pc-plot">{{ svg|safe }}</div><div class="pc-tip" hidden></div></div>
-<div class="chartkey"><span class="k-line"></span>Price <span class="k-typ"></span>Usual <span class="k-flr"></span>Sale</div></section>
+<div class="pc-nav" hidden></div></section>
 {% if has_key and not p.history_fetched_at %}<form method="post" action="/product/{{ p.id }}/history"><button class="ghost small">Full multi-year history (2 credits)</button></form>{% endif %}
 {% else %}<p class="toast">No price history yet.</p>{% endif %}
 {% if versions %}{% set best = versions|selectattr('best_value')|first %}{% set me = versions|selectattr('id','equalto',p.id)|first %}
@@ -40,5 +41,5 @@
 <span class="oprice">{{ kr(o.price) }}</span></div>{% endfor %}</div>
 <div class="faint stockkey"><i class="sdot s-instock"></i>In stock <i class="sdot s-backorder"></i>Soon <i class="sdot s-outofstock"></i>Out</div>{% else %}<p class="faint">No current offers.</p>{% endif %}</section>
 {% if a and reasons %}<details class="panel why"><summary>{{ icon('info','tiny') }} Details</summary><ul>{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></details>{% endif %}
-<script src="/static/chart.js?v=1" defer></script>
+<script src="/static/chart.js?v=4" defer></script>
 {% endblock %}
