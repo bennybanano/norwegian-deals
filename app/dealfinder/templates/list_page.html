@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}{{ l.name }} · Dealfinder{% endblock %}{% block body %}
 <a class="back" href="/mine">{{ icon('back') }}My lists</a>
 <div class="pagehead"><h1>{{ l.name }}</h1>{% include "_legend.html" %}</div>
-<form class="toolbar" method="get"><label class="sort">{{ icon('layers') }}<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label><span class="count">{{ rows|length }} items</span></form>
+<form class="toolbar" method="get"><label class="sort">{{ icon('layers') }}<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label><span class="count">{{ rows|length + noprice|length }} items</span></form>
 <div class="cards">{% for r in rows %}{% set it = items[r.id] %}<div class="item">{% include "_card.html" %}
 <div class="itembar">{% if it.added_price and r.cur %}{% set d = r.cur - it.added_price %}<span class="mini {{ 'down' if d < -0.5 else 'up' if d > 0.5 else '' }}">{% if d < -0.5 %}{{ icon('down','tiny') }}{{ kr(-d) }} since added{% elif d > 0.5 %}{{ icon('up','tiny') }}{{ kr(d) }} since added{% else %}Same as when added{% endif %}</span>{% endif %}
 {% if it.target_price %}<span class="mini {{ 'down' if r.cur and r.cur <= it.target_price else '' }}">Target {{ kr(it.target_price) }}{% if r.cur and r.cur > it.target_price %} · {{ kr(r.cur - it.target_price) }} to go{% else %} · reached{% endif %}</span>{% endif %}
@@ -10,6 +10,8 @@
 {% for k, label in rules.items() %}<label class="check"><input type="checkbox" name="rule_{{ k }}" value="1" {{ 'checked' if k in it.rules }}>{{ label }}</label>{% endfor %}
 <div class="actions"><button>Save</button><button name="remove" value="1" class="ghost">Remove</button></div></form></details></div></div>
 {% else %}<p class="empty">Empty. Open a product and tap Track.</p>{% endfor %}</div>
+{% if noprice %}<details class="panel why"><summary>Not for sale right now ({{ noprice|length }})</summary><div class="offers">{% for n in noprice %}
+<a class="orow" href="/product/{{ n.id }}"><i class="sdot"></i><span class="oshop">{{ n.name or n.id }}<small>No shop sells it now · checked with your list</small></span><span></span></a>{% endfor %}</div></details>{% endif %}
 <details class="sheet listsettings"><summary class="mini link">List settings</summary><div class="sheetbody"><form class="inline" method="post" action="/lists/{{ l.id }}/rename"><input name="name" value="{{ l.name }}"><button>Rename</button></form>
 <form class="stack" method="post" action="/lists/{{ l.id }}/keep"><label>Keep only products named in this text
 <textarea name="text" rows="4" placeholder="Paste the text of your Prisjakt alerts page"></textarea></label>

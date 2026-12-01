@@ -278,7 +278,10 @@ def list_page(request: Request, lid: int, sort: str = "score", msg: str = ""):
     rows, total = browse(list_id=lid, sort=sort)
     items = {r["product_id"]: dict(r) | {"rules": json.loads(r["rules"] or "[]")}
              for r in c.execute("SELECT * FROM list_items WHERE list_id=?", (lid,))}
-    return T.TemplateResponse("list_page.html", ctx(request, l=l, rows=rows, items=items, rules=alerts.RULES, sorts=SORTS,
+    noprice = c.execute("""SELECT p.id, p.name, p.image, p.url FROM list_items li JOIN products p ON p.id=li.product_id
+                           LEFT JOIN assessments a ON a.product_id=p.id WHERE li.list_id=? AND a.product_id IS NULL
+                           ORDER BY p.name""", (lid,)).fetchall()
+    return T.TemplateResponse("list_page.html", ctx(request, l=l, rows=rows, items=items, rules=alerts.RULES, sorts=SORTS, noprice=noprice,
                                                     f=dict(sort=sort), msg=msg))
 
 @app.get("/import", response_class=HTMLResponse)

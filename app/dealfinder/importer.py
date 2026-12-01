@@ -23,12 +23,21 @@ def _pid_from_url(url):
         return int(m.group(1)) if m else None
     except Exception: return None
 
+def _toks(t): return set(re.findall(r"\w+", (t or "").lower()))
+
+def similar(a, b, strict=False):
+    """Names are the same product if nearly all words of the shorter name appear in the longer one
+    (Prisjakt shows slightly different or cut-off names in different places)."""
+    ta, tb = _toks(a), _toks(b)
+    if min(len(ta), len(tb)) < 2: return (a or "").strip().lower() == (b or "").strip().lower()
+    return len(ta & tb) / (max if strict else min)(len(ta), len(tb)) >= (0.9 if strict else 0.85)
+
 def _by_name(name):
-    words = [w for w in re.findall(r"\w+", name.lower()) if len(w) > 1]
-    if not words: return None
     rows = db.conn().execute("SELECT id, name FROM products WHERE name IS NOT NULL").fetchall()
-    hits = [r for r in rows if all(w in (r["name"] or "").lower() for w in words)]
-    return min(hits, key=lambda r: len(r["name"]))["id"] if hits else None   # closest = shortest full match
+    hits = [r for r in rows if similar(name, r["name"])]
+    if not hits: return None
+    t = _toks(name)
+    return max(hits, key=lambda r: (len(t & _toks(r["name"])), -len(r["name"])))["id"]
 
 def parse(text):
     """-> list of dicts: line, pid (or None), target, kind"""
@@ -64,7 +73,9 @@ def run(text, list_id):
                          ON CONFLICT(list_id, product_id) DO UPDATE SET target_price=COALESCE(excluded.target_price, target_price)""",
                       (list_id, pid, a["price"] if a else None, it.get("target"), json.dumps(["target", "good", "low"])))
             c.execute("UPDATE products SET watch=1 WHERE id=?", (pid,)); c.commit()
-            results.append(dict(line=it["line"], ok=True, pid=pid, name=a["name"] if a else str(pid), target=it.get("target")))
+            nm = c.execute("SELECT name FROM products WHERE id=?", (pid,)).fetchone()
+            results.append(dict(line=it["line"], ok=True, pid=pid, name=(nm["name"] if nm and nm["name"] else str(pid)),
+                                target=it.get("target"), noprice=not a))
         except Exception as e:
             results.append(dict(line=it["line"], ok=False, why=str(e)[:80]))
     ingest.set_progress("")
@@ -87,7 +98,8 @@ def keep_only(list_id, text, clear_targets=True):
     for r in c.execute("""SELECT li.product_id, p.name FROM list_items li JOIN products p ON p.id=li.product_id
                           WHERE li.list_id=?""", (list_id,)).fetchall():
         n = _norm(r["name"])
-        if n in lines or any(len(l) >= 20 and (n.startswith(l) or l.startswith(n)) for l in lines):
+        if n in lines or any(len(l) >= 20 and (n.startswith(l) or l.startswith(n)) for l in lines) \
+                or any(len(l) >= 8 and similar(l, n, strict=True) for l in lines):
             kept += 1
             if clear_targets: c.execute("UPDATE list_items SET target_price=NULL WHERE list_id=? AND product_id=?", (list_id, r["product_id"]))
         else:

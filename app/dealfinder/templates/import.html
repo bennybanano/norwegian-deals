@@ -17,7 +17,7 @@ Nintendo Switch 2; 5500
 <div class="actions"><button {{ 'disabled' if running }}>{{ icon('plus') }}Import</button></div>
 <p class="faint">Prisjakt app: open a product → Share → Copy link. Names work for products already in Dealfinder.</p></form>
 {% if last %}<section class="panel"><h2>Last import</h2><div class="offers">{% for r in last.results %}
-<div class="orow"><i class="sdot {{ 's-instock' if r.ok else 's-outofstock' }}"></i><span class="oshop">{% if r.ok %}<a href="/product/{{ r.pid }}">{{ r.name }}</a>{% else %}{{ r.line }}{% endif %}<small>{{ ('target ' ~ kr(r.target)) if r.ok and r.target else ('added' if r.ok else r.why) }}</small></span><span></span></div>{% endfor %}</div>
+<div class="orow"><i class="sdot {{ 's-instock' if r.ok else 's-outofstock' }}"></i><span class="oshop">{% if r.ok %}<a href="/product/{{ r.pid }}">{{ r.name }}</a>{% else %}{{ r.line }}{% endif %}<small>{{ ('target ' ~ kr(r.target)) if r.ok and r.target else (('added · not for sale right now' if r.noprice else 'added') if r.ok else r.why) }}</small></span><span></span></div>{% endfor %}</div>
 <p class="faint"><a href="/lists/{{ last.list_id }}">Open the list →</a></p></section>{% endif %}
 <script>(()=>{const h=decodeURIComponent(location.hash.slice(1));if(h){const t=document.getElementById('importtext');t.value=h;t.scrollIntoView({block:'center'});history.replaceState(null,'',location.pathname)}})()</script>
 {% endblock %}

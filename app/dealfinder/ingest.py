@@ -64,7 +64,7 @@ def points(pid):
 def read_product_page(pid):
     """Free: 3 months of history with shops, all current offers, name/image/category. Adds the product if new."""
     d = pjpages.product(pid)
-    if not d["history"] and not d["offers"]: raise ValueError(f"Prisjakt has no data for product {pid}")
+    if not d["history"] and not d["offers"] and not d.get("name"): raise ValueError(f"Prisjakt has no data for product {pid}")
     _store_points(pid, d["history"], "page")
     f = dict(page_fetched_at=now(), url=f"{pjpages.BASE}/product.php?p={int(pid)}")
     excluded = set(db.get_setting("excluded_shops", []))
