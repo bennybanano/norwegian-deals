@@ -115,6 +115,8 @@ def progress_state():
     pr = db.conn().execute("SELECT text FROM progress WHERE id=1").fetchone()
     ptxt = pr["text"] if pr and scheduler.running() else ""
     pct = None
+    if ptxt and ingest.WORK:                     # nightly update: share of planned page requests done
+        return ptxt, min(0.99, ingest.WORK["done"] / ingest.WORK["total"])
     if ptxt:
         mc, mp = _re.search(r"(\d+)/(\d+)", ptxt), _re.search(r"(\d+) of (\d+)", ptxt)
         if mc: pct = ((int(mc[1]) - 1) + (int(mp[1]) / int(mp[2]) if mp else 0)) / int(mc[2])

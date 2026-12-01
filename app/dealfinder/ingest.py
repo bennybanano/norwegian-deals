@@ -90,6 +90,21 @@ def read_product_page(pid):
     c.execute("INSERT OR REPLACE INTO offers_cache VALUES(?,?,?)", (pid, now(), json.dumps(d["offers"], ensure_ascii=False)))
     c.commit(); return d
 
+WORK = None    # {"total": requests planned, "done": requests made} while the nightly update runs; drives % and time left
+
+def _tick():
+    if WORK: WORK["done"] += 1
+
+def plan_requests(cats):
+    """Roughly how many page requests each category will need: its listing pages plus the product pages that are
+    new or stale. A category never read before is assumed full (3 pages of 44, every product page new)."""
+    c = db.conn(); full = config.PAGES_PER_CATEGORY * 44; out = {}
+    for cat in cats:
+        n, stale = c.execute("""SELECT COUNT(*), SUM(CASE WHEN page_fetched_at IS NULL OR page_fetched_at < ? THEN 1 ELSE 0 END)
+                                FROM products WHERE category_id=?""", (ago(config.PAGE_REFRESH_DAYS), cat["id"])).fetchone()
+        out[cat["id"]] = config.PAGES_PER_CATEGORY + ((stale or 0) + max(0, full - n) if n < full else (stale or 0))
+    return out
+
 def update_category(cat_id, pages=None, label=""):
     c = db.conn(); pages = pages or config.PAGES_PER_CATEGORY
     row = c.execute("SELECT * FROM categories WHERE id=?", (cat_id,)).fetchone()
@@ -97,7 +112,7 @@ def update_category(cat_id, pages=None, label=""):
     c.execute("UPDATE categories SET slug=? WHERE id=?", (slug, cat_id))
     seen, need_page = [], []
     for page in range(pages):
-        d = pjpages.category(slug, offset=page * 44)
+        d = pjpages.category(slug, offset=page * 44); _tick()
         if d.get("name"): c.execute("UPDATE categories SET name=? WHERE id=?", (d["name"], cat_id))
         if d.get("parents"): c.execute("UPDATE categories SET path=? WHERE id=?", (json.dumps(d["parents"], ensure_ascii=False), cat_id))
         for r in d["products"]:
@@ -117,6 +132,7 @@ def update_category(cat_id, pages=None, label=""):
         set_progress(f"{row['name'] if row else cat_id} · {i} of {len(need_page)}{label}")
         try: read_product_page(pid)
         except Exception as e: log.warning("product page %s: %s", pid, e)
+        _tick()
     for pid in seen: assess_product(pid)
     c.execute("UPDATE categories SET last_refresh=? WHERE id=?", (now(), cat_id)); c.commit()
     return len(seen), len(need_page)
@@ -124,13 +140,20 @@ def update_category(cat_id, pages=None, label=""):
 def update_all():
     """The free nightly job (also the 'Update now' button). Uses no credits."""
     t0 = now(); s = {"categories": 0, "products_seen": 0, "pages_read": 0, "errors": []}
+    global WORK
     cats = db.conn().execute("SELECT id, name FROM categories WHERE tracked=1 ORDER BY name").fetchall()
-    for i, cat in enumerate(cats, 1):
-        try:
-            n, k = update_category(cat["id"], label=f" · category {i}/{len(cats)}")
-            s["categories"] += 1; s["products_seen"] += n; s["pages_read"] += k
-        except Exception as e:
-            s["errors"].append(f"{cat['name']}: {str(e)[:120]}"); log.exception("category %s", cat["id"])
+    set_progress(f"Planning {len(cats)} categories")
+    plan = plan_requests(cats); WORK = {"total": sum(plan.values()) or 1, "done": 0}; planned_done = 0
+    try:
+        for i, cat in enumerate(cats, 1):
+            try:
+                n, k = update_category(cat["id"], label=f" · category {i}/{len(cats)}")
+                s["categories"] += 1; s["products_seen"] += n; s["pages_read"] += k
+            except Exception as e:
+                s["errors"].append(f"{cat['name']}: {str(e)[:120]}"); log.exception("category %s", cat["id"])
+            planned_done += plan[cat["id"]]; WORK["done"] = planned_done   # re-sync when a category needed more or fewer pages than planned
+    finally:
+        WORK = None
     # watched products outside the tracked categories: read their page so their history keeps growing
     watched = [r["id"] for r in db.conn().execute(
         "SELECT p.id FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.id IN "
