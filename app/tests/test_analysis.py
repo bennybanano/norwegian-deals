@@ -57,3 +57,10 @@ def test_alerts_fire_once_per_product(tmp_path, monkeypatch):
     assert "target" in sent[0][1] and "good deal" in sent[0][1]
     alerts.check_all(); assert len(sent) == 1                                  # no repeat while it stays true
     db._local.c = None
+
+def test_bundle_extra_detection():
+    from dealfinder.bundles import extract_extra as E
+    assert E("Nintendo Switch 2", "Nintendo Switch 2 Bundle (inkl. Mario Kart World)") == ("Mario Kart World", 1)
+    assert E("Nintendo Switch 2", "Nintendo Switch 2 Pokémon Pokopia Bundle") == ("Pokémon Pokopia", 1)
+    assert E("Sony PlayStation 5 Slim (PS5) Digital Edition 825GB", "Sony PlayStation 5 (PS5) Slim Digital Edition (inkl. 2 DualSense)") == ("DualSense", 2)
+    assert E("Nintendo Switch 2", "Nintendo Switch 2 - The Legend of Zelda 40th Anniversary Edition") is None   # edition, not a bundle

@@ -11,7 +11,10 @@ own price history (from Prisjakt, via ReefAPI), not against the shop's "before" 
 - **Buy or wait?** on every product, tested on past prices (see below).
 - **My lists**: track products in named lists with a target price; alerts to your phone (free ntfy app or
   Discord) when one hits your price, becomes a good deal, reaches a new low or drops 5%. Checked every 3 hours.
-- **Product**: price chart, why-this-rating, other versions and bundles with the price difference, every shop's offer.
+- **Product**: interactive price chart (1M/3M/6M/1Y/All, touch to read any day), buy-or-wait gauges, every shop's offer.
+- **Best value across bundles**: a bundle's included game or accessory is valued at what it costs alone (via the open
+  prisjakten.no API), so Switch 2 + a 643 kr game at 6 216 kr counts as 5 573 kr for the console: cheaper than the console
+  alone. Marked "Best value", sortable, and the value can be corrected per product.
 - **Search**: your own products, or paste any prisjakt.no product link to look it up and track it.
 
 **No running cost.** Data comes from Prisjakt's public category and product pages (allowed by prisjakt.no's
@@ -55,7 +58,6 @@ Nothing, unless you use the optional full-history button: 2 prepaid ReefAPI cred
 stop any spending beyond that.
 
 ## Roadmap (not built yet)
-- **Bundle value**: estimate what the included game or accessory costs alone, and say whether the bundle saves money.
 - **Name search across all of Prisjakt** for free (Prisjakt's robots.txt blocks automated search; options to be looked at).
 - **Price per unit** for consumables (coffee, batteries) and **used/refurbished** offers as a separate track.
 - **Shop trust list**: hide marketplace sellers or shops you never buy from with one tap.

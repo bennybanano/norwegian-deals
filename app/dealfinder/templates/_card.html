@@ -1,8 +1,8 @@
 {% from "_macros.html" import icon, sig, disc %}{% set m = r.m %}
 <a class="card" href="/product/{{ r.id }}" style="--i:{{ [loop.index0 if loop is defined else 0, 12]|min }}">
 <div class="pic">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}{% if show_rank and r.rank_total %}<span class="rank">{{ r.rank_total }}</span>{% endif %}</div>
-<div class="info"><h3 class="name">{{ r.name }}</h3>{% if not hide_cat and r.cat %}<div class="cat">{{ r.cat }}</div>{% endif %}
+<div class="info"><h3 class="name">{{ r.name }}</h3>
 <div class="pricerow"><span class="price">{{ kr(r.cur) }}</span>{{ disc(r.vs_ref) }}</div>
-{% if r.typical and r.vs_ref is not none and r.vs_ref >= 0.01 %}<div class="was"><s>{{ kr(r.typical) }}</s> usual</div>{% endif %}
-<div class="foot">{{ sig(r.verdict, m) }}{% set n = note(r) %}{% if n %}<span class="note">{{ n }}</span>{% endif %}</div></div>
+{% if r.typical and r.vs_ref is not none and r.vs_ref >= 0.01 %}<div class="was"><s>{{ kr(r.typical) }}</s></div>{% endif %}
+<div class="foot">{{ sig(r.verdict, m) }}{% set n = note(r) %}{% if n %}<span class="note {{ n[2] }}">{{ icon(n[0],'tiny') }}{{ n[1] }}</span>{% endif %}</div></div>
 <div class="trend">{{ spark(m.spark, m.typical)|safe }}</div></a>

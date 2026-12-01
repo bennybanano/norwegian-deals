@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Search · Dealfinder{% endblock %}{% block body %}
 <form class="searchbar" method="get">{{ icon('search') }}<input name="q" value="{{ q }}" placeholder="Search your products" autofocus></form>
 <form class="inline" method="post" action="/lookup"><input name="text" placeholder="Or paste a prisjakt.no product link" required><button class="ghost">Look up</button></form>
-{% if q %}<p class="count">{{ total }} found{% if has_key %} · <a href="/search?q={{ q|urlencode }}&remote=1">Search all of Prisjakt (2 credits)</a>{% endif %}</p>
+{% if q %}{% from "_macros.html" import icon as ic %}<div class="toolbar"><form method="get" class="sortform"><input type="hidden" name="q" value="{{ q }}"><label class="sort">{{ ic('layers') }}<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label></form><span class="count" style="display:inline">{{ total }} found</span></div>
+{% if has_key %}<p class="faint"><a href="/search?q={{ q|urlencode }}&remote=1">Search all of Prisjakt (2 credits)</a></p>{% endif %}
 <div class="cards">{% for r in rows %}{% include "_card.html" %}{% else %}<p class="empty">Not in your products yet. Paste its Prisjakt link above.</p>{% endfor %}</div>{% endif %}
 {% if found is not none %}<h2>On Prisjakt</h2><div class="cards">{% for r in found if r.row_type == 'product' %}<a class="card" href="/product/{{ r.product_id }}"><div class="pic">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div><div class="info"><h3 class="name">{{ r.title }}</h3><div class="pricerow"><span class="price">{{ kr(r.lowest_price) }}</span></div></div></a>{% endfor %}</div>{% endif %}
 {% endblock %}

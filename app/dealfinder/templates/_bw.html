@@ -1,17 +1,13 @@
 {% from "_macros.html" import icon %}{% set bw = m.bw %}{% if bw %}{% set pc = (bw.p_cheaper30 * 100)|round|int %}{% set sc = ((bw.sale_chance30 or 0) * 100)|round|int %}
 {% set kind = 'check' if bw.advice == 'CHECK' else 'wait' if bw.advice == 'WAIT' else 'buy' if bw.advice == 'BUY' else 'ok' %}
 <section class="decide decide-{{ kind }}">
-<div class="dhead">{% if kind == 'buy' %}{{ icon('bolt') }}<b>Buy now</b><span>rarely this cheap</span>
-{% elif kind == 'wait' %}{{ icon('clock') }}<b>Wait if you can</b><span>likely cheaper within weeks</span>
-{% elif kind == 'check' %}{{ icon('info') }}<b>Check before buying</b><span>far below anything normal</span>
-{% elif bw.on_sale %}{{ icon('check') }}<b>Fine to buy</b><span>a routine sale, no rush</span>
-{% else %}{{ icon('check') }}<b>Fine to buy</b><span>{{ 'sales are common, though' if sc >= 30 and bw.vs_sale < -0.02 else 'no reason to wait' }}</span>{% endif %}</div>
-<div class="stats">
-<div><span class="k">Cheaper within 30 days</span><span class="v">{{ pc }}%</span><span class="bar"><i style="width:{{ pc }}%"></i></span></div>
-<div><span class="k">Sales per year</span><span class="v">{{ bw.sales_per_year|round|int }}</span></div>
-<div><span class="k">Typical sale price</span><span class="v">{{ kr(bw.sale_price) }}</span></div>
-</div>
-{% if kind == 'wait' %}<p class="dnote">Waiting in this situation saved 6–7% on average in tests on past prices.</p>{% endif %}
-{% if bw.seasonal and bw.seasonal >= 0.1 %}<p class="dnote">Last year it fell another {{ (bw.seasonal * 100)|round|int }}% in the month after this date.</p>{% endif %}
-{% if bw.history_days < 180 %}<p class="dnote faint">Based on {{ bw.history_days }} days of history.</p>{% endif %}
+<div class="dhead">{% if kind == 'buy' %}{{ icon('bolt') }}<b>Buy now</b>{% elif kind == 'wait' %}{{ icon('clock') }}<b>Wait</b>{% elif kind == 'check' %}{{ icon('info') }}<b>Check first</b>{% else %}{{ icon('check') }}<b>Fine to buy</b>{% endif %}
+<span class="dsub">{% if kind == 'buy' %}rarely this cheap{% elif kind == 'wait' %}likely cheaper soon{% elif kind == 'check' %}suspiciously cheap{% elif bw.on_sale %}routine sale{% elif sc >= 30 and bw.vs_sale < -0.02 %}sales are common{% else %}no reason to wait{% endif %}</span>
+{% if bw.history_days < 180 %}<span class="tag" title="Based on {{ bw.history_days }} days of price history">{{ bw.history_days }}d</span>{% endif %}</div>
+<div class="gauges">
+<div class="gauge" style="--v:{{ pc }}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="g-bg"/><circle cx="18" cy="18" r="15.9" class="g-fg" pathLength="100"/></svg><b>{{ pc }}%</b><small>cheaper in 30 d</small></div>
+<div class="gauge sale" style="--v:{{ sc }}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="g-bg"/><circle cx="18" cy="18" r="15.9" class="g-fg" pathLength="100"/></svg><b>{{ sc }}%</b><small>sale in 30 d</small></div>
+<div class="gauge num"><b>{{ bw.sales_per_year|round|int }}×</b><small>sales a year</small></div></div>
+{% if kind == 'wait' %}<p class="dnote">{{ icon('down','tiny') }} Waiting saved 6–7% on average in tests</p>{% endif %}
+{% if bw.seasonal and bw.seasonal >= 0.1 %}<p class="dnote">{{ icon('clock','tiny') }} Fell {{ (bw.seasonal * 100)|round|int }}% more this time last year</p>{% endif %}
 </section>{% endif %}

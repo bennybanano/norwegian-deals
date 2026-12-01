@@ -1,31 +1,44 @@
 {% extends "base.html" %}{% from "_macros.html" import icon, sig, disc %}{% block title %}{{ p.name }} · Dealfinder{% endblock %}{% block body %}
-<a class="back" href="javascript:history.back()">{{ icon('back') }}Back</a>
+<a class="back" href="javascript:history.back()">{{ icon('back') }}</a>
 <section class="phero">
-<div class="pic big">{% if p.image %}<img src="{{ p.image }}" alt="" onerror="this.remove()">{% endif %}</div>
-<div class="pinfo"><div class="cat">{{ p.cat or '' }}{% if p.rank_total %} · #{{ p.rank_total }} overall{% endif %}{% if p.rating %} · {{ icon('star','tiny') }} {{ '%.1f'|format(p.rating) }}{% endif %}</div>
+<div class="pic big">{% if p.image %}<img src="{{ p.image }}" alt="">{% endif %}</div>
+<div class="pinfo">
+<div class="meta-row">{% if p.cat %}<span>{{ p.cat }}</span>{% endif %}{% if p.rank_total %}<span>{{ icon('star','tiny') }}#{{ p.rank_total }}</span>{% endif %}{% if p.rating %}<span>★ {{ '%.1f'|format(p.rating) }}</span>{% endif %}</div>
 <h1>{{ p.name }}</h1>
 {% if a %}<div class="pricerow big"><span class="price">{{ kr(a.price) }}</span>{{ disc(a.vs_ref) }}</div>
-<div class="was">usual {{ kr(m.typical) }}{% if low %} · lowest {{ kr(low) }}{% endif %}</div>
-<div class="sigrow">{{ sig(a.verdict, m, True) }}{% if a.member %}<span class="note">Member price</span>{% endif %}</div>{% endif %}
+<div class="sigrow">{{ sig(a.verdict, m, True) }}{% if a.member %}<span class="note">Member</span>{% endif %}</div>
+<div class="kv"><div><small>Usual</small><b>{{ kr(m.typical) }}</b></div>{% if m.bw %}<div><small>Sale</small><b>{{ kr(m.bw.sale_price) }}</b></div>{% endif %}<div><small>Lowest</small><b>{{ kr(low) }}</b></div></div>{% endif %}
 <div class="actions">
 <details class="sheet trackbox"><summary class="btn">{{ icon('star') }}{{ 'Tracked' if in_lists else 'Track' }}</summary>
 <form class="sheetbody" method="post" action="/product/{{ p.id }}/track">
 {% if in_lists %}<p class="faint">In {% for l in in_lists %}<a href="/lists/{{ l.id }}">{{ l.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 <label>List<select name="list_id">{% for l in lists %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></label>
-<label>Or a new list<input name="new_list" placeholder="Christmas gifts"></label>
-<label>Alert me at or below<input name="target" inputmode="numeric" placeholder="kr (optional)"></label>
-<div class="actions"><button>{{ icon('bell') }}Track with alerts</button></div></form></details>
+<label>New list<input name="new_list" placeholder="Christmas gifts"></label>
+<label>Alert at or below<input name="target" inputmode="numeric" placeholder="kr"></label>
+<div class="actions"><button>{{ icon('bell') }}Track</button></div></form></details>
 <a class="btn ghost" href="{{ p.url }}" target="_blank" rel="noopener">Prisjakt{{ icon('ext') }}</a></div></div></section>
 {% if a %}{% include "_bw.html" %}
-<section class="panel chartpanel">{{ svg|safe }}<div class="chartkey"><span class="k-line"></span>Lowest price <span class="k-typ"></span>Usual <span class="k-flr"></span>Typical sale · {{ 'since ' ~ (p.history_starts or '')[:10] if p.history_fetched_at else (hist_from|string) ~ ' →' }}</div></section>
-{% if has_key and not p.history_fetched_at %}<form method="post" action="/product/{{ p.id }}/history"><button class="ghost small">Load full multi-year history (2 credits)</button></form>{% endif %}
-<details class="panel why"><summary>How this was judged</summary><ul>{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></details>
-{% else %}<p class="toast">No usable price history yet.</p>{% endif %}
-{% if versions %}<section class="panel"><h2>Other versions</h2><div class="vlist">{% for v in versions %}{% set d = (v.price or 0) - (a.price if a else 0) %}
-<a class="vrow" href="/product/{{ v.id }}"><span class="pic sm">{% if v.image %}<img src="{{ v.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>
-<span class="vname">{{ v.name }}</span><span class="vprice">{{ kr(v.price) }}</span><span class="vdiff {{ 'down' if d < 0 else 'up' }}">{{ ('−' if d < 0 else '+') ~ kr(d|abs) }}</span></a>{% endfor %}</div></section>{% endif %}
+<section class="panel pchart" id="pchart" data-series='{{ series|safe }}'>
+<div class="pc-head"><div class="pc-ranges"></div></div>
+<div class="pc-wrap"><div class="pc-plot">{{ svg|safe }}</div><div class="pc-tip" hidden></div></div>
+<div class="chartkey"><span class="k-line"></span>Price <span class="k-typ"></span>Usual <span class="k-flr"></span>Sale</div></section>
+{% if has_key and not p.history_fetched_at %}<form method="post" action="/product/{{ p.id }}/history"><button class="ghost small">Full multi-year history (2 credits)</button></form>{% endif %}
+{% else %}<p class="toast">No price history yet.</p>{% endif %}
+{% if versions %}{% set best = versions|selectattr('best_value')|first %}{% set me = versions|selectattr('id','equalto',p.id)|first %}
+<section class="panel" id="versions"><div class="vhead"><h2>Versions</h2>{% if best and best.id != p.id and me %}<span class="pill">{{ icon('bolt','tiny') }} {{ kr((me.effective_price or me.price) - best.effective_price) }} better value below</span>{% elif best and best.id == p.id %}<span class="pill">{{ icon('check','tiny') }} Best value</span>{% endif %}</div>
+<div class="vlist">{% for v in versions %}<div class="vrow {{ 'me' if v.id == p.id }} {{ 'best' if v.best_value }}">
+<a class="pic sm" href="/product/{{ v.id }}">{% if v.image %}<img src="{{ v.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</a>
+<a class="vname" href="/product/{{ v.id }}">{% if v.extra_name %}<span class="plus">+</span>{{ v.extra_name }}{% else %}{{ short_name(v.name, versions) }}{% endif %}</a>
+<span class="vnum"><b>{{ kr(v.effective_price or v.price) }}</b>{% if v.extra_value %}<small>{{ kr(v.price) }} − {{ kr(v.extra_value) }}</small>{% endif %}</span>
+{% if v.best_value %}<span class="vbadge">Best</span>{% else %}<span></span>{% endif %}
+{% if v.extra_name %}<details class="sheet vedit"><summary aria-label="Edit value">{{ icon('sliders','tiny') }}</summary><form class="sheetbody" method="post" action="/product/{{ v.id }}/extra"><input type="hidden" name="back" value="{{ p.id }}">
+<label>Value of {{ v.extra_name }} on its own<input name="value" inputmode="numeric" value="{{ (v.extra_value|int) if v.extra_value else '' }}" placeholder="kr"></label>{% if v.extra_matched %}<p class="faint">Matched: {{ v.extra_matched }}</p>{% endif %}
+<div class="actions"><button>Save</button></div></form></details>{% endif %}</div>{% endfor %}</div>
+<p class="faint">Bold = price minus what the extra costs alone · game prices: prisjakten.no</p></section>{% endif %}
 <section class="panel"><h2>Shops</h2>{% if offers %}<div class="offers">{% for o in offers if o.condition == 'new' %}
-<div class="orow {{ 'dim' if o.shop in excluded }}"><span class="oshop">{{ o.shop }}{% if o.member %}<span class="note">Member</span>{% endif %}{% if o.shop in excluded %}<span class="note">Ignored</span>{% endif %}<small>{{ o.name }}</small></span>
-<span class="oprice">{{ kr(o.price) }}</span><span class="ostock s-{{ (o.stock or '')|lower }}">{{ o.stock|stock }}</span></div>{% endfor %}</div>
-<p class="faint">Updated {{ offers_at[:16].replace('T',' ') }} UTC</p>{% else %}<p class="faint">No current offers.</p>{% endif %}</section>
+<div class="orow {{ 'dim' if o.shop in excluded }}"><i class="sdot s-{{ (o.stock or '')|lower }}" title="{{ o.stock|stock }}"></i><span class="oshop">{{ o.shop }}{% if o.member %}<span class="note">Member</span>{% endif %}<small>{{ o.name }}</small></span>
+<span class="oprice">{{ kr(o.price) }}</span></div>{% endfor %}</div>
+<div class="faint stockkey"><i class="sdot s-instock"></i>In stock <i class="sdot s-backorder"></i>Soon <i class="sdot s-outofstock"></i>Out</div>{% else %}<p class="faint">No current offers.</p>{% endif %}</section>
+{% if a and reasons %}<details class="panel why"><summary>{{ icon('info','tiny') }} Details</summary><ul>{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></details>{% endif %}
+<script src="/static/chart.js?v=1" defer></script>
 {% endblock %}

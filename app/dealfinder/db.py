@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS credits(day TEXT PRIMARY KEY, used INTEGER DEFAULT 0)
 CREATE TABLE IF NOT EXISTS calls(t TEXT, action TEXT, params TEXT, status INTEGER, credits INTEGER, secs REAL);
 CREATE TABLE IF NOT EXISTS offers_cache(product_id INTEGER PRIMARY KEY, fetched_at TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS progress(id INTEGER PRIMARY KEY CHECK (id=1), text TEXT, updated TEXT);
+CREATE TABLE IF NOT EXISTS extras(name TEXT PRIMARY KEY, value REAL, matched TEXT, fetched_at TEXT);
 CREATE TABLE IF NOT EXISTS lists(id INTEGER PRIMARY KEY, name TEXT NOT NULL, created TEXT);
 CREATE TABLE IF NOT EXISTS list_items(list_id INTEGER, product_id INTEGER, added_at TEXT, added_price REAL,
   target_price REAL, rules TEXT, state TEXT, PRIMARY KEY(list_id, product_id));
@@ -38,7 +39,9 @@ def conn():
 def init():
     c = conn(); c.executescript(SCHEMA)
     for t, col in (("categories", "slug TEXT"), ("products", "page_fetched_at TEXT"), ("products", "rank_total INTEGER"),
-                   ("products", "in_stock INTEGER"), ("products", "watch INTEGER DEFAULT 0"), ("categories", "path TEXT")):   # upgrades
+                   ("products", "in_stock INTEGER"), ("products", "watch INTEGER DEFAULT 0"), ("categories", "path TEXT"), ("products", "family_id INTEGER"), ("products", "extra_name TEXT"),
+                   ("products", "extra_value REAL"), ("products", "extra_matched TEXT"), ("products", "effective_price REAL"),
+                   ("products", "best_value INTEGER DEFAULT 0"), ("products", "extra_override REAL")):   # upgrades
 
         if col.split()[0] not in [r[1] for r in c.execute(f"PRAGMA table_info({t})")]:
             c.execute(f"ALTER TABLE {t} ADD COLUMN {col}")

@@ -142,6 +142,9 @@ def update_all():
         except Exception as e: s["errors"].append(f"watch {pid}: {str(e)[:80]}")
     db.conn().commit(); set_progress("")
     try:
+        from . import bundles; set_progress("Valuing bundles"); bundles.refresh()
+    except Exception as e: s["errors"].append(f"bundles: {str(e)[:80]}")
+    try:
         from . import alerts; s["alerts"] = alerts.check_all()
     except Exception as e: s["errors"].append(f"alerts: {str(e)[:80]}")
     db.conn().execute("INSERT INTO runs VALUES(?,?,?)", (t0, now(), json.dumps(s, ensure_ascii=False))); db.conn().commit()

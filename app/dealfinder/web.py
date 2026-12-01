@@ -3,7 +3,7 @@ from fastapi import FastAPI, Request, Form
 from fastapi.responses import RedirectResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from . import config, db, ingest, reef, chart, scheduler, related, alerts
+from . import config, db, ingest, reef, chart, scheduler, related, alerts, bundles
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 HERE = os.path.dirname(__file__)
 app = FastAPI(title="Dealfinder")
@@ -48,15 +48,26 @@ def signal(verdict, m):
            else "high" if verdict == "ABOVE-NORMAL" else "new" if verdict == "INSUFFICIENT" else "normal")
     return dict(key=key, label=SIGNALS[key][0], hint=SIGNALS[key][1])
 def note(r):
-    """The single most useful extra fact for a list card, or empty."""
+    """The single most useful extra fact for a list card: (icon, short text, style) or None."""
     m = r.get("m") or {}; bw = m.get("bw") or {}
-    if r.get("in_stock") == 0: return "Out of stock"
-    if r.get("member"): return "Member price"
-    if m.get("pct_cheaper_days") == 0 and m.get("days"): return f"Lowest in {m['days']} days"
-    if bw.get("advice") == "WAIT" and bw.get("sale_price"): return f"Usually drops to {kr(bw['sale_price'])}"
-    if bw.get("sales_per_year", 0) >= 3 and bw.get("on_sale"): return f"On sale ~{bw['sales_per_year']:.0f}× a year"
-    if (m.get("drift_90") or 0) < -0.04: return f"Falls ~{-m['drift_90']:.0%} every 3 months"
-    return ""
+    if r.get("in_stock") == 0: return ("info", "Out of stock", "bad")
+    if r.get("best_value") and r.get("extra_value"): return ("bolt", "Best value", "good")
+    if r.get("member"): return ("star", "Member", "")
+    if m.get("pct_cheaper_days") == 0 and m.get("days"): return ("down", f"Lowest in {m['days']}d", "good")
+    if bw.get("advice") == "WAIT" and bw.get("sale_price"): return ("clock", f"Often {kr(bw['sale_price'])}", "")
+    if bw.get("sales_per_year", 0) >= 3 and bw.get("on_sale"): return ("clock", f"{bw['sales_per_year']:.0f}× a year", "")
+    if (m.get("drift_90") or 0) < -0.04: return ("down", f"Falling {-m['drift_90']:.0%}", "")
+    return None
+def short_name(name, versions):
+    """A version's name without the words it shares with the family's base product."""
+    base = min((v["name"] for v in versions), key=len, default=None)
+    if not base or name == base: return name
+    out = name
+    for word in base.split():
+        out = __import__("re").sub(r"(?i)(?<!\w)" + __import__("re").escape(word) + r"(?!\w)", "", out, count=1)
+    out = __import__("re").sub(r"^[\s\-–:]+|\s{2,}", lambda m: "" if m.start() == 0 else " ", out).strip()
+    return out or name
+
 def qs(request, **change):
     """Current URL with some query parameters changed (None removes one)."""
     from urllib.parse import urlencode
@@ -69,7 +80,17 @@ def mode_of(request):
     m = request.query_params.get("mode") or db.get_setting("mode") or "auto"
     return m if m in ("auto", "light", "dark") else "auto"
 T.env.globals.update(LABEL=LABEL, ICON=ICON, HELP=HELP, kr=kr, tone=tone, badge=badge, spark=chart.spark,
-                     signal=signal, note=note, SIGNALS=SIGNALS, qs=qs)
+                     signal=signal, note=note, SIGNALS=SIGNALS, qs=qs, short_name=short_name)
+
+@app.middleware("http")
+async def drop_empty_params(request: Request, call_next):
+    """Forms send empty fields (price_min=); treat them as not set instead of rejecting the request."""
+    from urllib.parse import parse_qsl, urlencode
+    qs_ = request.scope.get("query_string", b"").decode()
+    if qs_:
+        kept = [(k, v) for k, v in parse_qsl(qs_, keep_blank_values=True) if v != ""]
+        request.scope["query_string"] = urlencode(kept).encode()
+    return await call_next(request)
 
 @app.post("/settings/mode")
 def set_mode(mode: str = Form("auto")):
@@ -102,6 +123,7 @@ SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest discount (
          "saving": ("Biggest saving (kr)", "a.saving DESC"), "popular": ("Most popular", "COALESCE(p.rank_total, 999999)"),
          "cat_popular": ("Most popular in its category", "COALESCE(p.rank_in_category, 999)"),
          "cheap": ("Cheapest first", "a.price ASC"), "expensive": ("Most expensive first", "a.price DESC"),
+         "value": ("Best value (bundles counted)", "COALESCE(p.effective_price, a.price) ASC"),
          "rating": ("Best rated", "COALESCE(p.rating, 0) DESC"), "fresh": ("Newest price drop", "json_extract(a.metrics,'$.current_run_days') ASC")}
 
 def browse(level="", min_below=0, confidence="", category=0, brand="", price_min=0, price_max=0, top=0,
@@ -219,7 +241,7 @@ def health(): return {"ok": True}
 def deals(request: Request, level: str = "GOOD", min_below: int = 0, confidence: str = "", category: int = 0,
           brand: str = "", price_min: int = 0, price_max: int = 0, top: int = 0, in_stock: int = 1, q: str = "",
           sort: str = "score", advice: str = ""):
-    return page(request, "list.html", "Deals worth buying", {}, level=level, min_below=min_below, confidence=confidence,
+    return page(request, "list.html", "Deals", {}, level=level, min_below=min_below, confidence=confidence,
                 category=category, brand=brand, price_min=price_min, price_max=price_max, top=top, in_stock=in_stock,
                 q=q, sort=sort, advice=advice)
 
@@ -318,13 +340,25 @@ def product(request: Request, pid: int, msg: str = ""):
     off = c.execute("SELECT * FROM offers_cache WHERE product_id=?", (pid,)).fetchone()
     versions = []
     if p["category_id"]:
-        for r in c.execute("""SELECT p.id, p.name, p.image, a.price, a.verdict, a.vs_ref FROM products p
-                              JOIN assessments a ON a.product_id=p.id WHERE p.category_id=? AND p.id != ?""", (p["category_id"], pid)):
-            if related.same_model(p["name"], r["name"]): versions.append(dict(r))
-        versions.sort(key=lambda r: r["price"] or 1e12)
+        try: bundles.refresh(p["category_id"], only_family_of=pid); p = c.execute(q, (pid,)).fetchone()
+        except Exception: logging.getLogger("dealfinder").exception("bundles")
+        for r in c.execute("""SELECT p.id, p.name, p.image, a.price, a.verdict, a.vs_ref, p.extra_name, p.extra_value, p.extra_matched,
+                              p.effective_price, p.best_value, p.family_id FROM products p
+                              JOIN assessments a ON a.product_id=p.id WHERE p.category_id=?""", (p["category_id"],)):
+            if r["id"] == pid or related.same_model(p["name"], r["name"]): versions.append(dict(r))
+        versions.sort(key=lambda r: r["effective_price"] or r["price"] or 1e12)
+        if len(versions) < 2: versions = []
     in_lists = c.execute("SELECT l.id, l.name, li.target_price FROM list_items li JOIN lists l ON l.id=li.list_id WHERE li.product_id=?",
                          (pid,)).fetchall()
-    return T.TemplateResponse("product.html", ctx(request, p=p, a=a, m=m, msg=msg, in_lists=in_lists,
+    series = None
+    if not s.empty:
+        sd = s.dropna(); prev = None; pts = []
+        for d, v in sd.items():
+            if v != prev: pts.append([d.strftime("%Y-%m-%d"), round(float(v))]); prev = v
+        bwm = m.get("bw") or {}
+        series = json.dumps(dict(pts=pts, end=sd.index[-1].strftime("%Y-%m-%d"), typ=m.get("typical"),
+                                 sale=bwm.get("sale_price") or m.get("floor10")))
+    return T.TemplateResponse("product.html", ctx(request, p=p, a=a, m=m, msg=msg, in_lists=in_lists, series=series,
         svg=chart.svg(s, m.get("typical"), m.get("floor10")), reasons=json.loads(a["reasons"]) if a else [],
         offers=json.loads(off["data"]) if off else None, offers_at=off["fetched_at"] if off else None,
         excluded=set(db.get_setting("excluded_shops", [])), low=float(s.min()) if not s.empty else None,
@@ -351,6 +385,14 @@ def notify_settings(request: Request, ntfy_url: str = Form(""), discord_webhook:
         msg = "; ".join(f"{ch}: {'sent' if ok else 'failed (' + info + ')'}" for ch, ok, info in res) or "No channel set"
     return RedirectResponse(f"/settings?msg={msg}", status_code=303)
 
+@app.post("/product/{pid}/extra")
+def product_extra(pid: int, value: str = Form(""), back: int = Form(0)):
+    v = value.replace(" ", "").replace(",", ".").replace("kr", "")
+    db.conn().execute("UPDATE products SET extra_override=? WHERE id=?", (float(v) if v else None, pid)); db.conn().commit()
+    cat = db.conn().execute("SELECT category_id FROM products WHERE id=?", (pid,)).fetchone()
+    if cat and cat[0]: bundles.refresh(cat[0], only_family_of=pid)
+    return RedirectResponse(f"/product/{back or pid}#versions", status_code=303)
+
 @app.post("/product/{pid}/history")
 def product_history(pid: int): return _do(lambda: ingest.full_history(pid), f"/product/{pid}")
 
@@ -367,13 +409,13 @@ def lookup(text: str = Form(...)):
     return _do(lambda: _add(pid), f"/product/{pid}")
 
 @app.get("/search", response_class=HTMLResponse)
-def search(request: Request, q: str = "", remote: int = 0, msg: str = "", sort: str = "popular"):
+def search(request: Request, q: str = "", remote: int = 0, msg: str = "", sort: str = "value"):
     found = None
     if q and remote and config.REEF_KEY:
         try: found = ingest.search_remote(q)
         except (reef.BudgetExceeded, reef.ReefError) as e: msg = str(e)
     rows, total = browse(q=q, sort=sort, limit=100) if q else ([], 0)
-    return T.TemplateResponse("search.html", ctx(request, q=q, rows=rows, total=total, found=found, msg=msg))
+    return T.TemplateResponse("search.html", ctx(request, q=q, rows=rows, total=total, found=found, msg=msg, sort=sort, sorts=SORTS))
 
 @app.get("/settings", response_class=HTMLResponse)
 def settings(request: Request, msg: str = ""):
