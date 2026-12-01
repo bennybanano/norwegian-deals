@@ -35,9 +35,8 @@ echo -n "==> Waiting for it to start"
 for i in $(seq 1 30); do curl -fs "http://localhost:$PORT/healthz" >/dev/null 2>&1 && break; echo -n "."; sleep 2; done; echo
 curl -fs "http://localhost:$PORT/healthz" >/dev/null || { echo "Did not start. Logs:"; docker logs --tail 30 dealfinder; exit 1; }
 
-if [ ! -f "$DATA/.first-update-started" ]; then
-  curl -fs -X POST "http://localhost:$PORT/settings/refresh" >/dev/null && touch "$DATA/.first-update-started"
-  echo "==> First data update started in the background (about an hour)."
-fi
+# Start a (free) data update so new features get their data straight away; it skips pages read recently
+curl -fs -X POST "http://localhost:$PORT/settings/refresh" >/dev/null \
+  && echo "==> Data update started in the background (first time 2-3 hours, later 10-20 minutes)."
 IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 echo "==> Done. Open http://${IP:-<server-ip>}:$PORT"

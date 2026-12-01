@@ -3,11 +3,15 @@
 Personal, self-hosted deal finder for Norwegian online shops. It judges today's price against each product's
 own price history (from Prisjakt, via ReefAPI), not against the shop's "before" price.
 
-- **Deals**: products worth buying now, with a one-line reason, filters for verdict, % under typical,
-  confidence, category, popularity and sorting.
-- **Popular**: Prisjakt's popularity ranking per category, with today's verdict.
-- **Product**: price chart with typical price and sale floor, full explanation, every shop's current offer.
-- **Search**: your own products, or paste any prisjakt.no product link to add it.
+- **Deals**: products cheap compared with their own history, as image cards with a colour-coded
+  "−20% vs usual" badge, verdict, 4-month trend line and icon chips (lowest in N days, seasonal, member price…).
+- **Popular**: Prisjakt's overall popularity ranking (#1 overall first), across all tracked categories.
+- **Watchlist**: anything you look up is updated every night, so its history keeps growing.
+- **Product**: price chart, why-this-verdict, **other versions and bundles** with the price difference
+  (e.g. Switch 2 + Mario Kart World: +1 121 kr), every shop's current offer and stock.
+- **Search**: your own products, or paste any prisjakt.no product link to look it up and watch it.
+- Every list: sort (deal, % under, kroner saved, popularity, price, rating, newest drop) and filter
+  (verdict, category, brand, price range, % under, history length, popularity, in stock, text).
 
 **No running cost.** Data comes from Prisjakt's public category and product pages (allowed by prisjakt.no's
 robots.txt), read slowly (one page every 3 s) once a night. Each product page carries 3 months of price
@@ -38,6 +42,14 @@ Stop and remove: `docker rm -f dealfinder`.
 Nothing, unless you use the optional full-history button: 2 prepaid ReefAPI credits per product
 (1,000 free on signup; credits never expire). Hard caps (`DAILY_CREDIT_CAP` 60, `MONTHLY_CREDIT_CAP` 200)
 stop any spending beyond that.
+
+## Roadmap (not built yet)
+- **Price alerts** to your phone (ntfy or Discord) when a watched product turns into a good deal.
+- **Bundle value**: estimate what the included game or accessory costs alone, and say whether the bundle saves money.
+- **Name search across all of Prisjakt** for free (Prisjakt's robots.txt blocks automated search; options to be looked at).
+- **Price per unit** for consumables (coffee, batteries) and **used/refurbished** offers as a separate track.
+- **Shop trust list**: hide marketplace sellers or shops you never buy from with one tap.
+- Installable phone app (PWA) with an icon on the home screen.
 
 ## Data notes
 - Prices reach Prisjakt about 1–1.5 hours after a shop changes them (measured on 38 changes).

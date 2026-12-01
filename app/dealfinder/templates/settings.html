@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% block title %}Settings · Dealfinder{% endblock %}{% block body %}
 <h1>Settings</h1>
 <section><h2>Data</h2><p>{{ stats.products }} products · {{ stats.points }} price points · {{ stats.deep }} with full multi-year history.
-Updates are free: they read Prisjakt's public pages ({{ pages * 44 }} most popular products per category).
+Updates are free: they read Prisjakt's public pages (up to {{ pages * 44 }} most popular products per category, plus your watchlist).
 {% if scheduler_on %}Automatic update every night at {{ '%02d'|format(hour) }}:00.{% else %}Automatic nightly update is off.{% endif %}
-The first update of all categories takes up to an hour; later ones a few minutes.</p>
+The first full update takes 2–3 hours; nightly updates 10–20 minutes.</p>
 <form method="post" action="/settings/refresh"><button {{ 'disabled' if refreshing }}>Update now</button></form>
 {% if runs %}<table class="list small"><thead><tr><th>Started (UTC)</th><th>Categories</th><th>Products</th><th>Pages read</th><th>Issues</th></tr></thead><tbody>{% for r in runs %}<tr><td>{{ r.started[:16].replace('T',' ') }}</td><td>{{ r.summary.categories }}</td><td>{{ r.summary.products_seen }}</td><td>{{ r.summary.pages_read }}</td><td>{{ r.summary.errors|join('; ') }}</td></tr>{% endfor %}</tbody></table>{% endif %}</section>
 <section><h2>Categories</h2><form class="filters" method="post" action="/settings/categories/add"><input name="text" placeholder="prisjakt.no/c/... link or category number" required><button>Add</button></form>

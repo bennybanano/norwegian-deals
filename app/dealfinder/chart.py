@@ -31,3 +31,15 @@ def svg(s: pd.Series, typical=None, floor=None, w=760, h=260, days=730):
     out.append(f'<polyline points="{" ".join(pts)}" class="line"/>')
     out.append(f'<circle cx="{X(x1):.1f}" cy="{Y(s.iloc[-1]):.1f}" r="4" class="now"/></svg>')
     return "".join(out)
+
+def spark(values, typical=None, w=120, h=34):
+    """Tiny trend line for list cards: last ~4 months, with the typical price as a dashed line."""
+    v = [x for x in (values or []) if x is not None]
+    if len(v) < 2: return ""
+    lo, hi = min(v + ([typical] if typical else [])), max(v + ([typical] if typical else []))
+    if hi == lo: hi = lo + 1
+    X = lambda i: 2 + i / (len(v) - 1) * (w - 6); Y = lambda x: 3 + (hi - x) / (hi - lo) * (h - 6)
+    pts = " ".join(f"{X(i):.1f},{Y(x):.1f}" for i, x in enumerate(v))
+    t = f'<line x1="2" x2="{w-4}" y1="{Y(typical):.1f}" y2="{Y(typical):.1f}" class="s-typ"/>' if typical else ""
+    return (f'<svg viewBox="0 0 {w} {h}" class="spark" aria-hidden="true">{t}<polyline points="{pts}" class="s-line"/>'
+            f'<circle cx="{X(len(v)-1):.1f}" cy="{Y(v[-1]):.1f}" r="2.6" class="s-now"/></svg>')

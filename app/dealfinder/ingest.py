@@ -48,6 +48,11 @@ def read_product_page(pid):
     if not d["history"] and not d["offers"]: raise ValueError(f"Prisjakt has no data for product {pid}")
     _store_points(pid, d["history"], "page")
     f = dict(page_fetched_at=now(), url=f"{pjpages.BASE}/product.php?p={int(pid)}")
+    excluded = set(db.get_setting("excluded_shops", []))
+    new = [o for o in d["offers"] if o["condition"] == "new" and o["price"] and o["shop"] not in excluded]
+    if new:
+        f.update(lowest_price=min(o["price"] for o in new), offer_count=len(new),
+                 in_stock=int(any((o["stock"] or "").lower() in ("instock", "in_stock", "limitedavailability") for o in new)))
     c = db.conn()
     if not c.execute("SELECT name FROM products WHERE id=? AND name IS NOT NULL", (pid,)).fetchone():
         f.update(name=d["name"], image=d["image"])
@@ -72,6 +77,7 @@ def update_category(cat_id, pages=None, label=""):
         for r in d["products"]:
             upsert_product(r["id"], name=r["name"], brand=r["brand"], category_id=cat_id, image=r["image"],
                            url=f"{pjpages.BASE}/product.php?p={r['id']}", rank_in_category=r["rank"],
+                           rank_total=r["rank_total"], in_stock=int(bool(r["in_stock"])),
                            rating=r["rating"], rating_count=r["rating_count"], offer_count=r["offer_count"],
                            lowest_price=r["price"], last_seen=now())
             usable = add_snapshot(r["id"], r["price"]); seen.append(r["id"])
@@ -99,7 +105,15 @@ def update_all():
             s["categories"] += 1; s["products_seen"] += n; s["pages_read"] += k
         except Exception as e:
             s["errors"].append(f"{cat['name']}: {str(e)[:120]}"); log.exception("category %s", cat["id"])
-    set_progress("")
+    # watched products outside the tracked categories: read their page so their history keeps growing
+    watched = [r["id"] for r in db.conn().execute(
+        "SELECT p.id FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.watch=1 "
+        "AND (c.tracked IS NULL OR c.tracked=0 OR p.last_seen IS NULL OR p.last_seen < ?)", (ago(1),))]
+    for i, pid in enumerate(watched, 1):
+        set_progress(f"Watchlist: product {i} of {len(watched)}")
+        try: read_product_page(pid); assess_product(pid); s["pages_read"] += 1
+        except Exception as e: s["errors"].append(f"watch {pid}: {str(e)[:80]}")
+    db.conn().commit(); set_progress("")
     db.conn().execute("INSERT INTO runs VALUES(?,?,?)", (t0, now(), json.dumps(s, ensure_ascii=False))); db.conn().commit()
     log.info("update done: %s", s); return s
 
@@ -133,6 +147,8 @@ def assess_product(pid, excluded=None):
     member = bool(kept and kept[-1]["member"])
     if member: a.reasons.append("Current lowest price requires the shop's membership club")
     m = a.metrics; typical = m.get("typical"); ref = m.get("ref") or typical
+    tail = s.dropna().iloc[-120:]
+    m["spark"] = [round(float(v)) for v in tail.iloc[::max(1, len(tail) // 40)]] + [round(float(tail.iloc[-1]))]
     c.execute("INSERT OR REPLACE INTO assessments VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (pid, now(), a.price, a.verdict,
               a.score, a.confidence, m.get("vs_ref"), typical, (ref - a.price) if ref else None, m.get("days"),
               int(member), json.dumps(a.reasons, ensure_ascii=False), json.dumps(m, default=float)))

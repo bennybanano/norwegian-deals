@@ -7,7 +7,7 @@ REEF_URL = os.environ.get("REEFAPI_URL", "https://api.reefapi.com/prisjakt/v1")
 # ReefAPI is optional and only used when you press a "full history" button (prepaid credits, no subscription)
 DAILY_CREDIT_CAP = int(os.environ.get("DAILY_CREDIT_CAP", "60"))        # hard stop per day
 MONTHLY_CREDIT_CAP = int(os.environ.get("MONTHLY_CREDIT_CAP", "200"))   # hard stop per calendar month
-PAGES_PER_CATEGORY = int(os.environ.get("PAGES_PER_CATEGORY", "1"))     # 44 products per page, by popularity
+PAGES_PER_CATEGORY = int(os.environ.get("PAGES_PER_CATEGORY", "3"))     # 44 products per page, by popularity
 PAGE_REFRESH_DAYS = int(os.environ.get("PAGE_REFRESH_DAYS", "14"))      # re-read a product page this often
 REFRESH_HOUR = int(os.environ.get("REFRESH_HOUR", "5"))                 # local hour (Europe/Oslo) for the nightly job
 SCHEDULER = os.environ.get("SCHEDULER", "on") == "on"                  # free nightly update from Prisjakt pages

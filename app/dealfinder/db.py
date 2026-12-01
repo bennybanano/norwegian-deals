@@ -33,7 +33,9 @@ def conn():
     return c
 def init():
     c = conn(); c.executescript(SCHEMA)
-    for t, col in (("categories", "slug TEXT"), ("products", "page_fetched_at TEXT")):   # upgrades from v1
+    for t, col in (("categories", "slug TEXT"), ("products", "page_fetched_at TEXT"), ("products", "rank_total INTEGER"),
+                   ("products", "in_stock INTEGER"), ("products", "watch INTEGER DEFAULT 0")):   # upgrades
+
         if col.split()[0] not in [r[1] for r in c.execute(f"PRAGMA table_info({t})")]:
             c.execute(f"ALTER TABLE {t} ADD COLUMN {col}")
     if not c.execute("SELECT 1 FROM categories LIMIT 1").fetchone():

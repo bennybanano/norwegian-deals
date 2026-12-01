@@ -75,6 +75,7 @@ def category(slug, offset=0):
         ps, pop, rv = p.get("priceSummary") or {}, p.get("popularity") or {}, p.get("userReviewSummary") or {}
         out.append(dict(id=int(p["id"]), name=p.get("name"), image=(p.get("productMedia") or p.get("media") or {}).get("first"),
                         price=ps.get("regular"), offer_count=ps.get("count"), rank=pop.get("inCategory"),
+                        rank_total=pop.get("total"), in_stock=p.get("stockStatus") == "in_stock",
                         rating=rv.get("rating"), rating_count=rv.get("count"), brand=(p.get("brand") or {}).get("name")))
     return dict(category_id=int(cid.group(1)) if cid else None, name=path[-1].get("name") if path else None,
                 products=out)

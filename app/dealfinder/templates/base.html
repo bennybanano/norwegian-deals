@@ -1,10 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Dealfinder{% endblock %}</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<title>{% block title %}Dealfinder{% endblock %}</title><link rel="stylesheet" href="/static/style.css?v=3"></head><body>
 <header><nav><a class="brand" href="/deals">Dealfinder</a>
-<a href="/deals" class="{{ 'on' if request.url.path.startswith('/deals') }}">Deals</a>
-<a href="/popular" class="{{ 'on' if request.url.path.startswith('/popular') }}">Popular</a>
-<a href="/search" class="{{ 'on' if request.url.path.startswith('/search') }}">Search</a>
-<a href="/settings" class="{{ 'on' if request.url.path.startswith('/settings') }}">Settings</a></nav>
-<span class="credits">{% if refreshing %}Updating… {{ progress }}{% elif has_key %}<span title="Prepaid ReefAPI credits used by this app">{{ credits_month }} credits used this month</span>{% endif %}</span></header>
-<main>
-{% if msg %}<p class="warn">{{ msg }}</p>{% endif %}{% block body %}{% endblock %}</main></body></html>
+{% for path, name in [('/deals','Deals'),('/popular','Popular'),('/watchlist','Watchlist'),('/search','Search'),('/settings','Settings')] %}
+<a href="{{ path }}" class="{{ 'on' if request.url.path.startswith(path) }}">{{ name }}{% if path == '/watchlist' and watch_count %} <span class="count-dot">{{ watch_count }}</span>{% endif %}</a>{% endfor %}</nav>
+{% if refreshing %}<span class="status">⟳ Updating… {{ progress }}</span>{% endif %}</header>
+<main>{% if msg %}<p class="warn">{{ msg }}</p>{% endif %}{% block body %}{% endblock %}</main></body></html>
