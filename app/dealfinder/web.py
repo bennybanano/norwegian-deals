@@ -286,6 +286,7 @@ def import_page(request: Request, msg: str = ""):
     import os as _os, urllib.parse as _up
     js = open(_os.path.join(HERE, "static", "bookmarklet.js")).read().replace("__APP__", str(request.base_url).rstrip("/"))
     js = " ".join(l.strip() for l in js.splitlines())
+    js = js.replace("%", "%25").replace("#", "%23")      # a bookmark address treats '#' as an anchor and '%' as an escape
     return T.TemplateResponse("import.html", ctx(request, msg=msg, last=db.get_setting("last_import"),
                                                  running=scheduler.running(), bookmarklet="javascript:" + js))
 
