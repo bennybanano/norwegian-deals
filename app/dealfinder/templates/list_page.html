@@ -11,5 +11,8 @@
 <div class="actions"><button>Save</button><button name="remove" value="1" class="ghost">Remove</button></div></form></details></div></div>
 {% else %}<p class="empty">Empty. Open a product and tap Track.</p>{% endfor %}</div>
 <details class="sheet listsettings"><summary class="mini link">List settings</summary><div class="sheetbody"><form class="inline" method="post" action="/lists/{{ l.id }}/rename"><input name="name" value="{{ l.name }}"><button>Rename</button></form>
+<form class="stack" method="post" action="/lists/{{ l.id }}/keep"><label>Keep only products named in this text
+<textarea name="text" rows="4" placeholder="Paste the text of your Prisjakt alerts page"></textarea></label>
+<label class="check"><input type="checkbox" name="clear_targets" value="1" checked>Clear target prices</label><button class="ghost">Keep only these</button></form>
 {% if l.id != 1 %}<form method="post" action="/lists/{{ l.id }}/delete"><button class="ghost">Delete list</button></form>{% endif %}</div></details>
 {% endblock %}

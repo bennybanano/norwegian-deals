@@ -74,3 +74,24 @@ def run(text, list_id):
 def start(text, list_id):
     from . import scheduler
     return scheduler.run_now(lambda: run(text, list_id))
+
+
+def _norm(t):
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", (t or "").lower())).strip()
+
+def keep_only(list_id, text, clear_targets=True):
+    """Keep only list items whose product name appears in pasted text (e.g. the text of Prisjakt's alert page).
+    Long names may be cut short on that page, so a line that is the start of a name also counts."""
+    lines = {_norm(l) for l in text.splitlines() if len(_norm(l)) >= 6}
+    c = db.conn(); kept, removed = 0, 0
+    for r in c.execute("""SELECT li.product_id, p.name FROM list_items li JOIN products p ON p.id=li.product_id
+                          WHERE li.list_id=?""", (list_id,)).fetchall():
+        n = _norm(r["name"])
+        if n in lines or any(len(l) >= 20 and (n.startswith(l) or l.startswith(n)) for l in lines):
+            kept += 1
+            if clear_targets: c.execute("UPDATE list_items SET target_price=NULL WHERE list_id=? AND product_id=?", (list_id, r["product_id"]))
+        else:
+            removed += 1; c.execute("DELETE FROM list_items WHERE list_id=? AND product_id=?", (list_id, r["product_id"]))
+            if not c.execute("SELECT 1 FROM list_items WHERE product_id=?", (r["product_id"],)).fetchone():
+                c.execute("UPDATE products SET watch=0 WHERE id=?", (r["product_id"],))
+    c.commit(); return kept, removed

@@ -306,6 +306,11 @@ def list_create(name: str = Form(...)):
     c = db.conn(); c.execute("INSERT INTO lists(name, created) VALUES(?, datetime('now'))", (name.strip()[:60] or "List",)); c.commit()
     return RedirectResponse("/mine", status_code=303)
 
+@app.post("/lists/{lid}/keep")
+def list_keep(lid: int, text: str = Form(""), clear_targets: str = Form("")):
+    kept, removed = importer.keep_only(lid, text, bool(clear_targets))
+    return RedirectResponse(f"/lists/{lid}?msg=Kept {kept}, removed {removed}", status_code=303)
+
 @app.post("/lists/{lid}/rename")
 def list_rename(lid: int, name: str = Form(...)):
     db.conn().execute("UPDATE lists SET name=? WHERE id=?", (name.strip()[:60], lid)); db.conn().commit()
