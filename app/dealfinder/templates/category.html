@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}{{ cat.name }} · Dealfinder{% endblock %}{% block body %}
+<p class="meta crumbs"><a href="/categories">Categories</a>{% for c in path %} › <a href="/categories/{{ c.id }}">{{ c.name }}</a>{% endfor %}</p>
+<div class="cathead"><h1>{{ cat.name }}</h1>{% if deals %}<a class="dealpill" href="/c/{{ cat.id }}?level=GOOD&sort=score">✓ Good deals <span>{{ deals }}</span></a>{% endif %}</div>
+{% if brands %}<div class="brandchips"><a class="bchip {{ 'on' if not f.brand }}" href="/c/{{ cat.id }}?sort={{ f.sort }}">All</a>{% for b in brands %}<a class="bchip {{ 'on' if f.brand == b.brand }}" href="/c/{{ cat.id }}?brand={{ b.brand|urlencode }}&sort={{ f.sort }}">{{ b.brand }}</a>{% endfor %}</div>{% endif %}
+{% include "_filters.html" %}
+<div class="legend">{{ total }} products{% if total > rows|length %}, showing {{ rows|length }}{% endif %} · <span class="disc t-great">−20%</span> = below its usual price</div>
+<div class="cards">{% for r in rows %}{% include "_card.html" %}{% else %}<p class="empty">Nothing matches.</p>{% endfor %}</div>
+{% if not cat.tracked %}<p class="meta">This category isn't tracked, so only products you looked up are shown. Track it in Settings to get all its popular products.</p>{% endif %}
+{% endblock %}

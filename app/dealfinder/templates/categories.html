@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}{{ node.name if node else 'Categories' }} · Dealfinder{% endblock %}{% block body %}
+<p class="meta crumbs"><a href="/categories">Categories</a>{% for c in crumbs %} › <a href="/categories/{{ c.id }}">{{ c.name }}</a>{% endfor %}</p>
+<h1>{{ node.name if node else 'Categories' }}</h1>{% if node %}<p class="sub">{{ node.n }} products{% if node.deals %} · {{ node.deals }} good deals now{% endif %}</p>{% endif %}
+<div class="catlist">{% for n in kids %}{% include "_catcard.html" %}{% else %}<p class="empty">No categories yet. Add some in <a href="/settings">Settings</a>.</p>{% endfor %}</div>
+{% if not node %}<p class="meta">Only categories you track are shown. Add more in <a href="/settings">Settings</a> by pasting a Prisjakt category link.</p>{% endif %}
+{% endblock %}

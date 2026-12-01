@@ -1,0 +1,4 @@
+<a class="catcard" href="{{ ('/c/' ~ n.id) if n.leaf else ('/categories/' ~ n.id) }}">
+<div class="catimgs">{% if n.leaf %}{% if n.image %}<img src="{{ n.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}{% else %}{% for im in n.images %}<img src="{{ im }}" alt="" loading="lazy" onerror="this.remove()">{% endfor %}{% endif %}</div>
+<div class="catbody"><div class="catname">{{ n.name }}</div><div class="meta">{{ n.n }} products</div>
+{% if n.deals %}<span class="chip c-good">✓ {{ n.deals }} good deal{{ '' if n.deals == 1 else 's' }}</span>{% endif %}</div><span class="chev">›</span></a>

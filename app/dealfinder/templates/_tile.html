@@ -1,0 +1,4 @@
+<a class="tile" href="/product/{{ r.id }}"><div class="timg">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+{% if r.vs_ref is not none and r.vs_ref >= 0.005 %}<span class="disc {{ tone(r.vs_ref) }} tdisc">{{ badge(r.vs_ref) }}</span>{% endif %}</div>
+<div class="tname">{{ r.name }}</div><div class="tprice">{{ kr(r.cur) }}</div>
+<div class="tfoot"><span class="v {{ r.verdict }}" title="{{ HELP[r.verdict] }}">{{ ICON[r.verdict] }} {{ LABEL[r.verdict] }}</span></div></a>

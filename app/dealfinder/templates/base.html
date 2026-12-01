@@ -1,7 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Dealfinder{% endblock %}</title><link rel="stylesheet" href="/static/style.css?v=8"></head><body>
-<header><nav><a class="brand" href="/deals">Dealfinder</a>
-{% for path, name in [('/deals','Deals'),('/popular','Popular'),('/mine','My lists'),('/search','Search'),('/settings','Settings')] %}
-<a href="{{ path }}" class="{{ 'on' if request.url.path.startswith(path) }}">{{ name }}{% if path == '/mine' and watch_count %} <span class="count-dot">{{ watch_count }}</span>{% endif %}</a>{% endfor %}</nav>
-{% if refreshing %}<span class="status">⟳ Updating… {{ progress }}</span>{% endif %}</header>
+<title>{% block title %}Dealfinder{% endblock %}</title><link rel="stylesheet" href="/static/style.css?v=9"></head><body>
+<header><nav class="topnav"><a class="brand" href="/">Dealfinder</a>
+{% for path, name in [('/deals','Deals'),('/popular','Popular'),('/categories','Categories'),('/mine','My lists'),('/search','Search')] %}
+<a href="{{ path }}" class="{{ 'on' if request.url.path.startswith(path) or (path == '/categories' and request.url.path.startswith('/c/')) }}">{{ name }}{% if path == '/mine' and watch_count %} <span class="count-dot">{{ watch_count }}</span>{% endif %}</a>{% endfor %}</nav>
+<span class="hright">{% if refreshing %}<span class="status">⟳ {{ progress or 'Updating…' }}</span>{% endif %}<a class="gear {{ 'on' if request.url.path.startswith('/settings') }}" href="/settings" title="Settings">⚙</a></span></header>
+<nav class="tabbar">{% for path, icon, name in [('/','⌂','Today'),('/deals','%','Deals'),('/categories','▦','Categories'),('/mine','★','My lists'),('/search','⌕','Search')] %}
+<a href="{{ path }}" class="{{ 'on' if (request.url.path == '/' if path == '/' else request.url.path.startswith(path) or (path == '/categories' and request.url.path.startswith('/c/'))) }}"><span class="ti">{{ icon }}</span>{{ name }}{% if path == '/mine' and watch_count %}<span class="count-dot">{{ watch_count }}</span>{% endif %}</a>{% endfor %}</nav>
 <main>{% if msg %}<p class="warn">{{ msg }}</p>{% endif %}{% block body %}{% endblock %}</main></body></html>

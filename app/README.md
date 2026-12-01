@@ -3,15 +3,16 @@
 Personal, self-hosted deal finder for Norwegian online shops. It judges today's price against each product's
 own price history (from Prisjakt, via ReefAPI), not against the shop's "before" price.
 
-- **Deals**: products cheap compared with their own history, as image cards with a colour-coded
-  "−20% vs usual" badge, verdict, 4-month trend line and icon chips (lowest in N days, seasonal, member price…).
-- **Popular**: Prisjakt's overall popularity ranking (#1 overall first), across all tracked categories.
-- **Watchlist**: anything you look up is updated every night, so its history keeps growing.
-- **Product**: price chart, why-this-verdict, **other versions and bundles** with the price difference
-  (e.g. Switch 2 + Mario Kart World: +1 121 kr), every shop's current offer and stock.
-- **Search**: your own products, or paste any prisjakt.no product link to look it up and watch it.
-- Every list: sort (deal, % under, kroner saved, popularity, price, rating, newest drop) and filter
-  (verdict, category, brand, price range, % under, history length, popularity, in stock, text).
+- **Today**: rows like Prisjakt's: new deals today, buy now (rare prices), biggest discounts, most popular,
+  your lists, and category shortcuts.
+- **Categories**: Prisjakt's own tree (e.g. Hjem & husholdning › Rengjøring › Robotstøvsuger), each with
+  product count, "good deals" count, brand chips, sorting and filters.
+- **Deals / Popular**: image cards with a colour-coded "−20% vs usual" badge, rating, 4-month trend line and chips.
+- **Buy or wait?** on every product, tested on past prices (see below).
+- **My lists**: track products in named lists with a target price; alerts to your phone (free ntfy app or
+  Discord) when one hits your price, becomes a good deal, reaches a new low or drops 5%. Checked every 3 hours.
+- **Product**: price chart, why-this-rating, other versions and bundles with the price difference, every shop's offer.
+- **Search**: your own products, or paste any prisjakt.no product link to look it up and track it.
 
 **No running cost.** Data comes from Prisjakt's public category and product pages (allowed by prisjakt.no's
 robots.txt), read slowly (one page every 3 s) once a night. Each product page carries 3 months of price
@@ -29,6 +30,16 @@ Jun 2025 to Oct 2026: deals it flags were beaten by more than 3% within 30 days 
 history and 22% with only 3 months of history, against 39% for a random day and 28% for shop sale banners.
 With under 6 months of history the top rating is "Good deal"; "Exceptional" unlocks once the record is longer.
 
+## Buy now or wait (how it was tested)
+On 85 products with multi-year history, fitted on half and tested on the other half:
+- Waiting for a sale in general did **not** save money on average: prices often drift up meanwhile.
+- **Wait** is only shown when the price is >3% above usual on a product that goes on sale 3+ times a year, or
+  when the model gives >45% chance of a drop and the price is above its typical sale price. When it fired,
+  waiting saved 6–7% on average (7.0% in early December), usually within 6 weeks.
+- **Buy now** (rarely this cheap): waiting instead would have cost about 1% on average.
+- The exact date of the next sale proved unpredictable, so the app shows the *chance* of a sale within 30 days
+  (from 5% for products rarely on sale to about 60% for products on sale 8+ times a year) instead of a date.
+
 ## Install on Unraid (SSH only)
 ```
 curl -fsSL https://raw.githubusercontent.com/bennybanano/norwegian-deals/main/app/scripts/install.sh | bash
@@ -44,12 +55,12 @@ Nothing, unless you use the optional full-history button: 2 prepaid ReefAPI cred
 stop any spending beyond that.
 
 ## Roadmap (not built yet)
-- **Price alerts** to your phone (ntfy or Discord) when a watched product turns into a good deal.
 - **Bundle value**: estimate what the included game or accessory costs alone, and say whether the bundle saves money.
 - **Name search across all of Prisjakt** for free (Prisjakt's robots.txt blocks automated search; options to be looked at).
 - **Price per unit** for consumables (coffee, batteries) and **used/refurbished** offers as a separate track.
 - **Shop trust list**: hide marketplace sellers or shops you never buy from with one tap.
 - Installable phone app (PWA) with an icon on the home screen.
+- Browse all of Prisjakt's categories (not only tracked ones) and track a category with one tap.
 
 ## Data notes
 - Prices reach Prisjakt about 1–1.5 hours after a shop changes them (measured on 38 changes).

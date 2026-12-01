@@ -55,7 +55,7 @@ SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest discount (
          "rating": ("Best rated", "COALESCE(p.rating, 0) DESC"), "fresh": ("Newest price drop", "json_extract(a.metrics,'$.current_run_days') ASC")}
 
 def browse(level="", min_below=0, confidence="", category=0, brand="", price_min=0, price_max=0, top=0,
-           in_stock=0, watch=0, q="", sort="score", advice="", list_id=0, limit=300):
+           in_stock=0, watch=0, q="", sort="score", advice="", list_id=0, new_days=0, limit=300):
     """Shared filtered product list for every page."""
     w, a = ["1=1"], []
     if level in RANK:
@@ -73,6 +73,7 @@ def browse(level="", min_below=0, confidence="", category=0, brand="", price_min
     if in_stock: w.append("COALESCE(p.in_stock, 1)=1")
     if watch: w.append("p.id IN (SELECT product_id FROM list_items)")
     if list_id: w.append("p.id IN (SELECT product_id FROM list_items WHERE list_id=?)"); a.append(list_id)
+    if new_days: w.append("json_extract(a.metrics,'$.current_run_days') <= ?"); a.append(new_days)
     if advice == "BUY": w.append("json_extract(a.metrics,'$.bw.advice')='BUY'")
     if advice == "NOWAIT": w.append("COALESCE(json_extract(a.metrics,'$.bw.advice'),'')!='WAIT'")
     order = SORTS.get(sort, SORTS["score"])[1]
@@ -91,8 +92,75 @@ def page(request, template, title, defaults, **f):
     return T.TemplateResponse(template, ctx(request, rows=rows, total=total, f=f, title=title, sorts=SORTS,
                                             brands=brands, unverified=[r["id"] for r in rows if not r["history_fetched_at"]][:30]))
 
-@app.get("/")
-def home(): return RedirectResponse("/deals")
+def tree():
+    """Category tree built from each tracked category's path on Prisjakt (top > middle > category)."""
+    c = db.conn(); nodes = {}; leaves = []
+    stats = {r["category_id"]: dict(r) for r in c.execute("""SELECT p.category_id, COUNT(*) n,
+        SUM(a.verdict IN ('GOOD','EXCEPTIONAL')) deals FROM products p JOIN assessments a ON a.product_id=p.id GROUP BY 1""")}
+    for cat in c.execute("SELECT * FROM categories WHERE tracked=1 OR id IN (SELECT category_id FROM products p JOIN list_items li ON li.product_id=p.id)"):
+        st = stats.get(cat["id"])
+        if not st: continue
+        path = json.loads(cat["path"] or "[]") or [dict(id=-1, name="Other")]
+        img = c.execute("""SELECT image FROM products WHERE category_id=? AND image IS NOT NULL
+                           ORDER BY COALESCE(rank_in_category, 999) LIMIT 1""", (cat["id"],)).fetchone()
+        leaf = dict(id=cat["id"], name=cat["name"], n=st["n"], deals=st["deals"] or 0, image=img["image"] if img else None,
+                    path=path, leaf=True)
+        leaves.append(leaf)
+        for depth, node in enumerate(path):
+            nd = nodes.setdefault(node["id"], dict(id=node["id"], name=node["name"], depth=depth,
+                                                  parent=path[depth - 1]["id"] if depth else None, n=0, deals=0, images=[], leaf=False))
+            nd["n"] += st["n"]; nd["deals"] += st["deals"] or 0
+            if img and len(nd["images"]) < 4: nd["images"].append(img["image"])
+    return nodes, leaves
+
+def children(node_id):
+    nodes, leaves = tree()
+    if node_id is None:
+        return sorted([n for n in nodes.values() if n["depth"] == 0], key=lambda n: n["name"]), nodes
+    kids = [n for n in nodes.values() if n["parent"] == node_id]
+    kids += [l for l in leaves if l["path"] and l["path"][-1]["id"] == node_id]
+    return sorted(kids, key=lambda n: (-n["n"])), nodes
+
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request):
+    rails = [
+        ("🆕 New deals today", "/deals?sort=score&level=GOOD", browse(level="GOOD", new_days=1, in_stock=1, limit=12)[0]),
+        ("⚡ Buy now: rare prices", "/deals?advice=BUY", browse(advice="BUY", in_stock=1, limit=12)[0]),
+        ("📉 Biggest discounts", "/deals?level=FAIR-SALE&sort=percent", browse(level="FAIR-SALE", sort="percent", in_stock=1, limit=12)[0]),
+        ("🏆 Most popular", "/popular", browse(sort="popular", limit=12)[0]),
+        ("★ From your lists", "/mine", browse(watch=1, sort="score", limit=12)[0]),
+    ]
+    tops, _ = children(None)
+    return T.TemplateResponse("home.html", ctx(request, rails=[r for r in rails if r[2]], tops=tops))
+
+@app.get("/categories", response_class=HTMLResponse)
+def categories(request: Request):
+    tops, _ = children(None)
+    return T.TemplateResponse("categories.html", ctx(request, node=None, kids=tops, crumbs=[]))
+
+@app.get("/categories/{nid}", response_class=HTMLResponse)
+def category_node(request: Request, nid: int):
+    kids, nodes = children(nid)
+    if nid not in nodes: return RedirectResponse("/categories")
+    crumbs, cur = [], nodes[nid]
+    while cur["parent"] is not None: cur = nodes[cur["parent"]]; crumbs.insert(0, cur)
+    return T.TemplateResponse("categories.html", ctx(request, node=nodes[nid], kids=kids, crumbs=crumbs))
+
+@app.get("/c/{cid}", response_class=HTMLResponse)
+def category_page(request: Request, cid: int, level: str = "", min_below: int = 0, confidence: str = "", brand: str = "",
+                  price_min: int = 0, price_max: int = 0, top: int = 0, in_stock: int = 0, q: str = "",
+                  sort: str = "cat_popular", advice: str = ""):
+    c = db.conn(); cat = c.execute("SELECT * FROM categories WHERE id=?", (cid,)).fetchone()
+    if not cat: return RedirectResponse("/categories")
+    f = dict(level=level, min_below=min_below, confidence=confidence, category=cid, brand=brand, price_min=price_min,
+             price_max=price_max, top=top, in_stock=in_stock, q=q, sort=sort, advice=advice)
+    rows, total = browse(**f, limit=300)
+    deals = c.execute("""SELECT COUNT(*) FROM products p JOIN assessments a ON a.product_id=p.id
+                         WHERE p.category_id=? AND a.verdict IN ('GOOD','EXCEPTIONAL')""", (cid,)).fetchone()[0]
+    brands = c.execute("""SELECT brand, COUNT(*) n FROM products WHERE category_id=? AND brand IS NOT NULL AND brand != ''
+                          GROUP BY brand ORDER BY n DESC LIMIT 12""", (cid,)).fetchall()
+    return T.TemplateResponse("category.html", ctx(request, cat=cat, path=json.loads(cat["path"] or "[]"), rows=rows,
+                              total=total, f=f, sorts=SORTS, brands=brands, deals=deals, title=cat["name"]))
 
 @app.get("/healthz")
 def health(): return {"ok": True}
