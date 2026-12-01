@@ -1,0 +1,6 @@
+{% from "_macros.html" import icon %}<div class="selbar" id="selbar" data-mode="{{ selmode }}" data-list="{{ sellist or 0 }}" hidden>
+<button type="button" class="selx" data-sel-close aria-label="Done">{{ icon('x') }}</button><b class="selcount">0</b>
+<button type="button" class="selall" data-sel-all>All</button>
+<select data-sel-to aria-label="{{ 'Move to list' if selmode == 'list' else 'Add to list' }}"><option value="">{{ 'Move to' if selmode == 'list' else 'Add to list' }}</option>{% for l in all_lists if l.id != sellist %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}<option value="new">New list…</option></select>
+{% if selmode == 'list' %}<button type="button" class="selx danger" data-sel-remove aria-label="Remove from list">{{ icon('trash') }}</button>{% endif %}</div>
+<script src="/static/select.js?v=1" defer></script>

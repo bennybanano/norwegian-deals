@@ -1,5 +1,5 @@
 {% from "_macros.html" import icon, sig, disc %}{% set m = r.m %}
-<a class="card" href="/product/{{ r.id }}" style="--i:{{ [loop.index0 if loop is defined else 0, 12]|min }}">
+<a class="card" data-pid="{{ r.id }}" href="/product/{{ r.id }}" style="--i:{{ [loop.index0 if loop is defined else 0, 12]|min }}">
 <div class="pic">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}{% if show_rank and r.rank_total %}<span class="rank">{{ r.rank_total }}</span>{% endif %}</div>
 <div class="info"><h3 class="name">{{ r.name }}</h3>
 <div class="pricerow"><span class="price">{{ kr(r.cur) }}</span>{{ disc(r.vs_ref) }}</div>

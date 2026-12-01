@@ -29,6 +29,12 @@ def badge(v):
     if not _num(v): return ""
     return f"−{v:.0%}" if v >= 0.005 else (f"+{-v:.0%}" if v <= -0.005 else "±0%")
 T.env.filters["fromjson"] = json.loads
+from datetime import datetime as _dt
+def _when(v):
+    """'2026-12-01T20:10:33' -> '1 Dec 20:10'"""
+    try: d = _dt.fromisoformat(str(v)[:19]); return f"{d.day} {d.strftime('%b')} {d:%H:%M}"
+    except Exception: return ""
+T.env.filters["when"] = _when
 T.env.filters["stock"] = lambda v: {"InStock": "In stock", "OutOfStock": "Out of stock", "Backorder": "Backorder",
     "PreOrder": "Pre-order", "LimitedAvailability": "Few left", "SoldOut": "Sold out"}.get(v or "", (v or "").replace("_", " "))
 SIGNALS = {  # one clear signal per product: (label, one-line meaning)
@@ -133,6 +139,7 @@ def ctx(request, **kw):
               progress=ptxt, progress_pct=pct, has_key=bool(config.REEF_KEY),
               categories=c.execute("""SELECT DISTINCT c.id, c.name FROM categories c JOIN products p ON p.category_id=c.id
                                       WHERE c.name IS NOT NULL ORDER BY c.name""").fetchall(),
+              all_lists=c.execute("SELECT id, name FROM lists ORDER BY id").fetchall(),
               watch_count=c.execute("SELECT COUNT(DISTINCT product_id) FROM list_items").fetchone()[0],
               lists=c.execute("SELECT id, name FROM lists ORDER BY id").fetchall())
     return kw
@@ -495,6 +502,36 @@ def cat_add(text: str = Form(...)):
 def cat_toggle(cid: int):
     db.conn().execute("UPDATE categories SET tracked=1-tracked WHERE id=?", (cid,)); db.conn().commit()
     return RedirectResponse("/settings", status_code=303)
+
+@app.post("/settings/categories/{cid}/set")
+def cat_set(cid: int, on: str = Form("0")):
+    db.conn().execute("UPDATE categories SET tracked=? WHERE id=?", (1 if on == "1" else 0, cid)); db.conn().commit()
+    return {"ok": True}
+
+@app.post("/bulk")
+def bulk(action: str = Form(...), ids: str = Form(""), from_list: int = Form(0), to: str = Form(""), new_list: str = Form("")):
+    """Select mode: add several products to a list, or move/remove them from the list they are in."""
+    c = db.conn(); pids = list(dict.fromkeys(int(x) for x in ids.split(",") if x.strip().isdigit()))
+    if not pids or action not in ("add", "move", "remove"): return {"n": 0}
+    to_id = to_name = None
+    if action in ("add", "move"):
+        if new_list.strip():
+            name = new_list.strip()[:60]; row = c.execute("SELECT id FROM lists WHERE lower(name)=lower(?)", (name,)).fetchone()
+            to_id = row["id"] if row else c.execute("INSERT INTO lists(name, created) VALUES(?, datetime('now'))", (name,)).lastrowid
+        elif to.isdigit(): to_id = int(to)
+        if not to_id: return {"n": 0}
+        to_name = c.execute("SELECT name FROM lists WHERE id=?", (to_id,)).fetchone()["name"]
+    for pid in pids:
+        if action == "move" and from_list:          # keeps the price it was added at, its target and alert settings
+            c.execute("""INSERT INTO list_items(list_id, product_id, added_at, added_price, target_price, rules)
+                         SELECT ?, product_id, added_at, added_price, target_price, rules FROM list_items WHERE list_id=? AND product_id=?
+                         ON CONFLICT(list_id, product_id) DO NOTHING""", (to_id, from_list, pid))
+        elif action == "add": _track(pid, to_id)
+        if action in ("move", "remove") and from_list and to_id != from_list:
+            c.execute("DELETE FROM list_items WHERE list_id=? AND product_id=?", (from_list, pid))
+            if not c.execute("SELECT 1 FROM list_items WHERE product_id=?", (pid,)).fetchone():
+                c.execute("UPDATE products SET watch=0 WHERE id=?", (pid,))
+    c.commit(); return {"n": len(pids), "list_id": to_id, "list_name": to_name}
 
 @app.post("/settings/shops")
 def shops(text: str = Form("")):

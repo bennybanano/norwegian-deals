@@ -9,7 +9,7 @@
 <div class="toolbar"><form method="get" class="sortform">
 {% for k in ['level','advice','in_stock','category','brand','price_min','price_max','min_below','confidence','top','q'] %}{% if f[k] and not (k == 'category' and cat) %}<input type="hidden" name="{{ k }}" value="{{ f[k] }}">{% endif %}{% endfor %}
 <label class="sort">{{ icon('layers') }}<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label>
-</form><span class="count">{{ total }} products</span>
+</form><span class="count">{{ total }} products</span><button type="button" class="selbtn" data-sel-start>{{ icon('check') }}<span>Select</span></button>
 <details class="sheet"><summary>{{ icon('sliders') }}Filters{% set nf = [f.brand, f.price_min, f.price_max, f.min_below, f.confidence, f.top, f.q, (f.category if not cat else 0)]|select|list|length %}{% if nf %}<b class="dot">{{ nf }}</b>{% endif %}</summary>
 <form method="get" class="sheetbody"><input type="hidden" name="sort" value="{{ f.sort }}">{% for k in ['level','advice','in_stock'] %}{% if f[k] %}<input type="hidden" name="{{ k }}" value="{{ f[k] }}">{% endif %}{% endfor %}
 {% if not cat %}<label>Category<select name="category"><option value="0">All</option>{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if f.category==c.id }}>{{ c.name }}</option>{% endfor %}</select></label>{% endif %}
@@ -21,3 +21,5 @@
 <label>Popularity<select name="top"><option value="0">Any</option>{% for n in [3,10,25,50] %}<option value="{{ n }}" {{ 'selected' if f.top==n }}>Top {{ n }} in its category</option>{% endfor %}</select></label>
 <div class="actions"><button>Show results</button><a href="{{ request.url.path }}" class="btn ghost">Clear</a></div></form></details>
 </div>
+
+{% set selmode = "browse" %}{% include "_selbar.html" %}

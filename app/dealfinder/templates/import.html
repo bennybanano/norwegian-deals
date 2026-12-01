@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Import · Dealfinder{% endblock %}{% block body %}
 <a class="back" href="/mine">{{ icon('back') }}</a>
 <div class="pagehead"><h1>Import</h1></div>
-<section class="panel"><h2>Your Prisjakt alerts and lists</h2>
+<section class="panel"><h2>All your Prisjakt alerts at once</h2>
 <ol class="steps"><li><button type="button" class="small" onclick="const t=document.getElementById('bm');t.removeAttribute('readonly');t.focus();t.select();t.setSelectionRange(0,99999);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.setAttribute('readonly','');if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>this.textContent='Copied')}else{this.textContent=ok?'Copied':'Select the text below and copy it'}">Copy the import button</button></li>
 <li>In Safari, bookmark any page. Then edit that bookmark and paste over its address. Name it "Send to Dealfinder".</li>
-<li>On prisjakt.no (logged in), open Varsler or one of your lists, scroll to the bottom, then open the bookmark. Repeat for each list.</li></ol>
+<li>Open your price alerts (Varsler) on prisjakt.no (logged in), scroll to the bottom, then open the bookmark.</li></ol>
 <textarea id="bm" rows="2" readonly class="code">{{ bookmarklet }}</textarea></section>
 <form class="panel stack" method="post" action="/import">
 <label>One product per line, target price last (optional)
