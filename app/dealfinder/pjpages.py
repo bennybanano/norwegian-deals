@@ -77,8 +77,9 @@ def category(slug, offset=0):
                         price=ps.get("regular"), offer_count=ps.get("count"), rank=pop.get("inCategory"),
                         rank_total=pop.get("total"), in_stock=p.get("stockStatus") == "in_stock",
                         rating=rv.get("rating"), rating_count=rv.get("count"), brand=(p.get("brand") or {}).get("name")))
+    parents = [dict(id=int(x["id"]), name=x["name"]) for x in path[:-1] if str(x.get("id", "")).isdigit()]
     return dict(category_id=int(cid.group(1)) if cid else None, name=path[-1].get("name") if path else None,
-                products=out)
+                parents=parents, products=out)
 
 def product(pid):
     """3 months of lowest-price history (with shop), every shop offer, and basic details."""
@@ -95,8 +96,11 @@ def product(pid):
     title = re.search(r'<meta property="og:title" content="([^"]+)"', h) or re.search(r"<title>(.*?)</title>", h)
     image = re.search(r'<meta property="og:image" content="([^"]+)"', h)
     cat = re.search(r'"categoryName":"([^"]+)","categoryId":(\d+)', s)
+    i = s.find('"category":{"path":[')
+    cpath = [dict(id=int(x["id"]), name=x["name"]) for x in (_array(s, "path", i) if i >= 0 else None) or []
+             if str(x.get("id", "")).isdigit()]
     return dict(history=[dict(date=x["date"], price=x["price"] / 100, shop=x.get("shopName"),
                               member=bool(x.get("isMembershipPrice"))) for x in hist],
                 offers=offers, name=H.unescape(title.group(1)).split(" - fra ")[0].split(" - Sammenlign")[0].split(" | ")[0] if title else None,
                 image=image.group(1) if image else None,
-                category=(int(cat.group(2)), cat.group(1)) if cat else None)
+                category=(int(cat.group(2)), cat.group(1)) if cat else None, category_parents=cpath[:-1])

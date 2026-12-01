@@ -81,6 +81,9 @@ def read_product_page(pid):
     if d["category"]:
         cid, cname = d["category"]
         c.execute("INSERT OR IGNORE INTO categories(id, name, tracked) VALUES(?,?,0)", (cid, cname))
+        if d.get("category_parents"):
+            c.execute("UPDATE categories SET path=? WHERE id=? AND path IS NULL",
+                      (json.dumps(d["category_parents"], ensure_ascii=False), cid))
         if not c.execute("SELECT category_id FROM products WHERE id=? AND category_id IS NOT NULL", (pid,)).fetchone():
             f["category_id"] = cid
     upsert_product(pid, **f)
@@ -96,6 +99,7 @@ def update_category(cat_id, pages=None, label=""):
     for page in range(pages):
         d = pjpages.category(slug, offset=page * 44)
         if d.get("name"): c.execute("UPDATE categories SET name=? WHERE id=?", (d["name"], cat_id))
+        if d.get("parents"): c.execute("UPDATE categories SET path=? WHERE id=?", (json.dumps(d["parents"], ensure_ascii=False), cat_id))
         for r in d["products"]:
             upsert_product(r["id"], name=r["name"], brand=r["brand"], category_id=cat_id, image=r["image"],
                            url=f"{pjpages.BASE}/product.php?p={r['id']}", rank_in_category=r["rank"],
