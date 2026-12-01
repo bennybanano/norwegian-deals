@@ -283,8 +283,11 @@ def list_page(request: Request, lid: int, sort: str = "score", msg: str = ""):
 
 @app.get("/import", response_class=HTMLResponse)
 def import_page(request: Request, msg: str = ""):
+    import os as _os, urllib.parse as _up
+    js = open(_os.path.join(HERE, "static", "bookmarklet.js")).read().replace("__APP__", str(request.base_url).rstrip("/"))
+    js = " ".join(l.strip() for l in js.splitlines())
     return T.TemplateResponse("import.html", ctx(request, msg=msg, last=db.get_setting("last_import"),
-                                                 running=scheduler.running()))
+                                                 running=scheduler.running(), bookmarklet="javascript:" + js))
 
 @app.post("/import")
 def import_run(text: str = Form(""), list_id: int = Form(1), new_list: str = Form("")):
