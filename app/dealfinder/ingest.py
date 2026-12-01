@@ -156,7 +156,8 @@ def tracked_ids():
 def refresh_tracked():
     """Free: re-read the product page of everything in your lists, then check alerts. Runs every 3 hours."""
     from . import alerts
-    ids = tracked_ids(); errors = 0
+    recent = {r[0] for r in db.conn().execute("SELECT id FROM products WHERE page_fetched_at > ?", (ago(2 / 24),))}
+    ids = [p for p in tracked_ids() if p not in recent]; errors = 0          # skip pages read in the last 2 hours
     for i, pid in enumerate(ids, 1):
         set_progress(f"Tracked products: {i} of {len(ids)}")
         try: read_product_page(pid); assess_product(pid)

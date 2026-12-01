@@ -18,8 +18,8 @@ def loop():
         n = datetime.now(ZoneInfo(config.TZ))
         if n.hour == config.REFRESH_HOUR and last != n.date():
             last = n.date(); run_now()
-        elif time.time() - last_tracked > 3 * 3600 and not running():   # tracked products + alerts every 3 hours
-            last_tracked = time.time(); run_now(ingest.refresh_tracked)
+        elif time.time() - last_tracked > (3 if len(ingest.tracked_ids()) <= 100 else 6) * 3600 and not running():
+            last_tracked = time.time(); run_now(ingest.refresh_tracked)   # tracked + alerts: 3 h, or 6 h for big lists
         time.sleep(60)
 def start():
     if config.SCHEDULER: threading.Thread(target=loop, daemon=True).start()
