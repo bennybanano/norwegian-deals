@@ -263,4 +263,4 @@ body.noscroll{overflow:hidden}
 .switch:checked{background:var(--green)}.switch:checked::before{transform:translateX(18px)}.switch:focus{box-shadow:0 0 0 3px var(--focus)}
 @media (max-width:700px){.selbtn{padding:0;width:34px;height:34px;justify-content:center}.selbtn span{display:none}.selbtn .ic{width:17px;height:17px}.toolbar details.sheet{margin-left:0}.toolbar .selbtn{margin-left:auto}}
 /* dragging on the chart scrubs prices; it must never start a text selection or the iOS callout */
-.chartpanel,.pc-wrap,.pc-nav,.pc-tip,.card .trend{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.pchart,.chartpanel,.pc-wrap,.pc-nav,.pc-tip,.card .trend{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}

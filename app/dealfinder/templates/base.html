@@ -1,7 +1,7 @@
 {% from "_macros.html" import icon %}<!doctype html><html lang="en" data-mode="{{ mode }}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">{% if mode == 'auto' %}<meta name="theme-color" content="#f3f5f2" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0e0d" media="(prefers-color-scheme: dark)">{% else %}<meta name="theme-color" content="{{ '#0b0e0d' if mode == 'dark' else '#f3f5f2' }}">{% endif %}
 <title>{% block title %}Dealfinder{% endblock %}</title>
-<link rel="stylesheet" href="/static/base.css?v=26"><link rel="stylesheet" href="/static/theme.css?v=22"></head><body>
+<link rel="stylesheet" href="/static/base.css?v=27"><link rel="stylesheet" href="/static/theme.css?v=22"></head><body>
 {% include "_icons.html" %}
 <header class="top"><a class="logo" href="/"><span class="mark"></span>Dealfinder</a>
 <nav class="topnav">{% for path, name in [('/deals','Deals'),('/popular','Popular'),('/categories','Categories'),('/mine','My lists'),('/search','Search')] %}
