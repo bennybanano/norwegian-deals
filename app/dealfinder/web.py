@@ -116,7 +116,15 @@ def progress_state():
 @app.get("/progress")
 def progress_json():
     ptxt, pct = progress_state()
-    return {"running": scheduler.running(), "text": ptxt, "pct": pct}
+    return {"running": scheduler.running(), "text": ptxt, "pct": pct, "left": time_left(pct)}
+
+def time_left(pct):
+    """Seconds left, from how long the job has taken so far. None until there is enough to go on."""
+    import time as _t
+    t0 = scheduler.started
+    if pct is None or t0 is None or pct < 0.03: return None
+    spent = _t.time() - t0
+    return round(spent * (1 - pct) / pct) if spent >= 15 else None
 
 def ctx(request, **kw):
     c = db.conn()

@@ -26,7 +26,7 @@ header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .busy.indet svg:not(.ic){animation:spin 1s linear infinite}.busy.indet .arc{stroke-dashoffset:72!important}
 .busy .ic{display:none;width:16px;height:16px;color:var(--green)}.busy.done svg:not(.ic){display:none}.busy.done .ic{display:block;animation:pop .3s}
 .busy .tip{position:absolute;top:calc(100% + 8px);right:0;white-space:nowrap;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-weight:500;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .2s,transform .2s}
-.busy.open .tip{opacity:1;transform:none}
+.busy.open .tip{opacity:1;transform:none}.busy .tip>*{display:block}.busy .eta{margin-top:3px;font-weight:600;opacity:.65}.busy .eta:empty{display:none}
 .tabbar{display:none}
 main{max-width:1180px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 40px}
 

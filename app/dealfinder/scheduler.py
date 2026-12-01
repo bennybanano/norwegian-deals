@@ -4,10 +4,16 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from . import config, db, ingest
 log = logging.getLogger("dealfinder"); lock = threading.Lock()
+started = None   # when the running job began, for the time-left estimate
+def _run(job):
+    global started
+    started = time.time()
+    try: job()
+    finally: started = None
 def run_now(job=None):
     if not lock.acquire(blocking=False): return False
     def go():
-        try: (job or ingest.update_all)()
+        try: _run(job or ingest.update_all)
         except Exception: log.exception("update failed")
         finally: lock.release()
     threading.Thread(target=go, daemon=True).start(); return True
@@ -16,7 +22,7 @@ def queue(job):
     was_busy = lock.locked()
     def go():
         with lock:
-            try: job()
+            try: _run(job)
             except Exception: log.exception("queued job failed")
     threading.Thread(target=go, daemon=True).start(); return was_busy
 def running(): return lock.locked()
