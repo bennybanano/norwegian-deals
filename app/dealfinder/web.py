@@ -364,7 +364,7 @@ def product_track(pid: int, list_id: int = Form(1), target: str = Form(""), new_
     return RedirectResponse(f"/product/{pid}?msg=Added to your list. You'll get alerts as set on the list page.", status_code=303)
 
 @app.post("/lists/{lid}/items/{pid}")
-def item_update(request: Request, lid: int, pid: int, target: str = Form(""), remove: str = Form(""),
+def item_update(request: Request, lid: int, pid: int, target: str = Form(""), remove: str = Form(""), back: str = Form(""),
                 rule_target: str = Form(""), rule_good: str = Form(""), rule_low: str = Form(""), rule_drop: str = Form("")):
     c = db.conn()
     if remove:
@@ -375,7 +375,9 @@ def item_update(request: Request, lid: int, pid: int, target: str = Form(""), re
         rules = [k for k, v in (("target", rule_target), ("good", rule_good), ("low", rule_low), ("drop", rule_drop)) if v]
         t = float(target.replace(" ", "").replace(",", ".")) if target.strip() else None
         c.execute("UPDATE list_items SET target_price=?, rules=? WHERE list_id=? AND product_id=?", (t, json.dumps(rules), lid, pid))
-    c.commit(); return RedirectResponse(f"/lists/{lid}", status_code=303)
+    c.commit()
+    if back.startswith("/product/"): return RedirectResponse(back + "?msg=Removed from the list", status_code=303)
+    return RedirectResponse(f"/lists/{lid}", status_code=303)
 
 @app.get("/product/{pid}", response_class=HTMLResponse)
 def product(request: Request, pid: int, msg: str = ""):

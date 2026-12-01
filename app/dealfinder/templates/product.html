@@ -11,7 +11,7 @@
 <div class="actions">
 <details class="sheet trackbox"><summary class="btn">{{ icon('star') }}{{ 'Tracked' if in_lists else 'Track' }}</summary>
 <form class="sheetbody" method="post" action="/product/{{ p.id }}/track">
-{% if in_lists %}<p class="faint">In {% for l in in_lists %}<a href="/lists/{{ l.id }}">{{ l.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+{% if in_lists %}<input type="hidden" name="back" value="/product/{{ p.id }}"><div class="inlists">{% for l in in_lists %}<span class="chip"><a href="/lists/{{ l.id }}">{{ l.name }}</a><button formaction="/lists/{{ l.id }}/items/{{ p.id }}" name="remove" value="1" aria-label="Remove from {{ l.name }}">{{ icon('x') }}</button></span>{% endfor %}</div>{% endif %}
 <label>List<select name="list_id">{% for l in lists %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></label>
 <label>New list<input name="new_list" placeholder="Christmas gifts"></label>
 <label>Alert at or below<input name="target" inputmode="numeric" placeholder="kr"></label>

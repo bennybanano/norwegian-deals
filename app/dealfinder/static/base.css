@@ -142,7 +142,15 @@ details.why>summary{cursor:pointer;font-weight:600}.why ul{margin:10px 0 0;paddi
 .item{display:flex;flex-direction:column}.item .card{border-bottom-left-radius:0;border-bottom-right-radius:0}
 .itembar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;background:var(--surface-2);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--radius) var(--radius)}
 .mini{font-size:12.5px;color:var(--ink-2);display:inline-flex;align-items:center;gap:3px}.mini.link{color:var(--brand);font-family:var(--font-body)}
-.itembar details{margin-left:auto}.itembar details[open]{flex-basis:100%;margin:0}.listsettings{margin-top:18px}
+.itembar details{margin-left:0}.itembar .rm{margin-left:auto}
+.rm{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink-3);flex:none;transition:color .2s,background .2s}.rm:hover,.rm:active{color:var(--high);background:var(--surface)}.rm .ic{width:18px;height:18px}
+.item{transition:height .3s,opacity .25s,transform .3s,margin .3s}.item.gone{height:0!important;opacity:0;transform:translateX(-24px);margin:0!important;overflow:hidden;pointer-events:none}
+.orow.item{display:grid}.orow.item .oshop{flex:1;text-decoration:none;color:inherit}
+.undo{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translateX(-50%)}
+.undo[hidden]{display:none}.undo.show{animation:undoin .3s both}.undo button{color:var(--green);border:0;background:transparent}
+@keyframes undoin{from{opacity:0;transform:translate(-50%,12px)}}
+.inlists{display:flex;flex-wrap:wrap;gap:6px}.inlists .chip{display:inline-flex;align-items:center;gap:2px;padding:3px 4px 3px 10px;border-radius:99px;background:var(--surface-2);font-size:13px}.inlists .chip a{text-decoration:none;color:var(--ink)}
+.inlists .chip button{width:24px;height:24px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink-3)}.inlists .chip button:hover{color:var(--high)}.inlists .ic{width:14px;height:14px}.itembar details[open]{flex-basis:100%;margin:0}.listsettings{margin-top:18px}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl td,.tbl th{padding:8px 4px;border-top:1px solid var(--line);text-align:left}.tbl tr.dim{opacity:.45}.tbl button{padding:6px 10px;font-size:12px}
 code{font-family:var(--font-num);background:var(--surface-2);padding:1px 5px;border-radius:4px}
 /* appearance picker */
