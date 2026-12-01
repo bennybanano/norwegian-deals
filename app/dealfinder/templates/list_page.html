@@ -1,14 +1,15 @@
-{% extends "base.html" %}{% block title %}{{ l.name }} · Dealfinder{% endblock %}{% block body %}
-<p class="meta"><a href="/mine">← My lists</a></p><h1>{{ l.name }}</h1>
-<form class="filterbar" method="get"><label class="grow">Sort<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label></form>
-<div class="cards">{% for r in rows %}{% set it = items[r.id] %}<div class="itemwrap">{% include "_card.html" %}
-<div class="itembar">{% if it.added_price and r.cur %}{% set d = r.cur - it.added_price %}<span class="chip {{ 'c-good' if d < -0.5 else 'c-bad' if d > 0.5 else '' }}">{{ ('⬇ ' ~ kr(-d) ~ ' cheaper') if d < -0.5 else ('⬆ ' ~ kr(d) ~ ' dearer') if d > 0.5 else 'Same price' }} since added</span>{% endif %}
-{% if it.target_price %}<span class="chip {{ 'c-good' if r.cur and r.cur <= it.target_price else '' }}">🎯 {{ kr(it.target_price) }}{% if r.cur and r.cur > it.target_price %} ({{ kr(r.cur - it.target_price) }} to go){% else %} reached{% endif %}</span>{% endif %}
-<details><summary>🔔 Alerts</summary><form method="post" action="/lists/{{ l.id }}/items/{{ r.id }}" class="alertform">
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}{{ l.name }} · Dealfinder{% endblock %}{% block body %}
+<a class="back" href="/mine">{{ icon('back') }}My lists</a>
+<div class="pagehead"><h1>{{ l.name }}</h1>{% include "_legend.html" %}</div>
+<form class="toolbar" method="get"><label class="sort">{{ icon('layers') }}<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label><span class="count">{{ rows|length }} items</span></form>
+<div class="cards">{% for r in rows %}{% set it = items[r.id] %}<div class="item">{% include "_card.html" %}
+<div class="itembar">{% if it.added_price and r.cur %}{% set d = r.cur - it.added_price %}<span class="mini {{ 'down' if d < -0.5 else 'up' if d > 0.5 else '' }}">{% if d < -0.5 %}{{ icon('down','tiny') }}{{ kr(-d) }} since added{% elif d > 0.5 %}{{ icon('up','tiny') }}{{ kr(d) }} since added{% else %}Same as when added{% endif %}</span>{% endif %}
+{% if it.target_price %}<span class="mini {{ 'down' if r.cur and r.cur <= it.target_price else '' }}">Target {{ kr(it.target_price) }}{% if r.cur and r.cur > it.target_price %} · {{ kr(r.cur - it.target_price) }} to go{% else %} · reached{% endif %}</span>{% endif %}
+<details class="sheet"><summary class="mini link">{{ icon('bell','tiny') }}Alerts</summary><form method="post" action="/lists/{{ l.id }}/items/{{ r.id }}" class="sheetbody">
 <label>Target price<input name="target" inputmode="numeric" value="{{ (it.target_price|int) if it.target_price else '' }}" placeholder="kr"></label>
-{% for k, label in rules.items() %}<label class="check"><input type="checkbox" name="rule_{{ k }}" value="1" {{ 'checked' if k in it.rules }}> {{ label }}</label>{% endfor %}
-<button>Save</button> <button name="remove" value="1" class="ghost">Remove from list</button></form></details></div></div>
-{% else %}<p class="empty">Empty. Open any product and press ★ Track to add it here.</p>{% endfor %}</div>
-<details class="more"><summary>List settings</summary><form class="filterbar" method="post" action="/lists/{{ l.id }}/rename"><label class="grow">Name<input name="name" value="{{ l.name }}"></label><button>Rename</button></form>
-{% if l.id != 1 %}<form method="post" action="/lists/{{ l.id }}/delete"><button class="ghost">Delete this list</button></form>{% endif %}</details>
+{% for k, label in rules.items() %}<label class="check"><input type="checkbox" name="rule_{{ k }}" value="1" {{ 'checked' if k in it.rules }}>{{ label }}</label>{% endfor %}
+<div class="actions"><button>Save</button><button name="remove" value="1" class="ghost">Remove</button></div></form></details></div></div>
+{% else %}<p class="empty">Empty. Open a product and tap Track.</p>{% endfor %}</div>
+<details class="sheet listsettings"><summary class="mini link">List settings</summary><div class="sheetbody"><form class="inline" method="post" action="/lists/{{ l.id }}/rename"><input name="name" value="{{ l.name }}"><button>Rename</button></form>
+{% if l.id != 1 %}<form method="post" action="/lists/{{ l.id }}/delete"><button class="ghost">Delete list</button></form>{% endif %}</div></details>
 {% endblock %}

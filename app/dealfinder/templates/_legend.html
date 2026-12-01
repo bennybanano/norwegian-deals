@@ -1,0 +1,3 @@
+{% from "_macros.html" import icon %}<details class="legend"><summary aria-label="What the labels mean">{{ icon('info') }}</summary><div class="legendbody">
+<p><span class="disc down">−20%</span> below its usual price (its median over the past year)</p>
+{% for k, v in SIGNALS.items() %}<p><span class="sig sig-{{ k }}"><i></i>{{ v[0] }}</span> {{ v[1] }}</p>{% endfor %}</div></details>

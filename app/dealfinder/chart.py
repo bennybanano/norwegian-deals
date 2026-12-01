@@ -28,7 +28,9 @@ def svg(s: pd.Series, typical=None, floor=None, w=760, h=260, days=730):
                            f'<text x="{w-R-4}" y="{Y(typical)-4:.1f}" class="lbl" text-anchor="end">usual price</text>')
     if floor: out.append(f'<line x1="{L}" x2="{w-R}" y1="{Y(floor):.1f}" y2="{Y(floor):.1f}" class="flr"/>'
                          f'<text x="{w-R-4}" y="{Y(floor)+12:.1f}" class="lbl" text-anchor="end">typical sale price</text>')
-    out.append(f'<polyline points="{" ".join(pts)}" class="line"/>')
+    base_y = h - B
+    out.append(f'<polygon points="{X(x0):.1f},{base_y} {" ".join(pts)} {X(x1):.1f},{base_y}" class="area"/>')
+    out.append(f'<polyline points="{" ".join(pts)}" class="line" pathLength="1"/>')
     out.append(f'<circle cx="{X(x1):.1f}" cy="{Y(s.iloc[-1]):.1f}" r="4" class="now"/></svg>')
     return "".join(out)
 
@@ -41,5 +43,6 @@ def spark(values, typical=None, w=120, h=34):
     X = lambda i: 2 + i / (len(v) - 1) * (w - 6); Y = lambda x: 3 + (hi - x) / (hi - lo) * (h - 6)
     pts = " ".join(f"{X(i):.1f},{Y(x):.1f}" for i, x in enumerate(v))
     t = f'<line x1="2" x2="{w-4}" y1="{Y(typical):.1f}" y2="{Y(typical):.1f}" class="s-typ"/>' if typical else ""
-    return (f'<svg viewBox="0 0 {w} {h}" class="spark" aria-hidden="true">{t}<polyline points="{pts}" class="s-line"/>'
+    area = f'<polygon points="2,{h} {pts} {X(len(v)-1):.1f},{h}" class="s-area"/>'
+    return (f'<svg viewBox="0 0 {w} {h}" class="spark" aria-hidden="true">{area}{t}<polyline points="{pts}" class="s-line" pathLength="1"/>'
             f'<circle cx="{X(len(v)-1):.1f}" cy="{Y(v[-1]):.1f}" r="2.6" class="s-now"/></svg>')

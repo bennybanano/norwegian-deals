@@ -1,0 +1,3 @@
+{% macro icon(name, cls='') %}<svg class="ic {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+{% macro sig(verdict, m, big=False) %}{% set s = signal(verdict, m) %}<span class="sig sig-{{ s.key }}{{ ' big' if big }}" title="{{ s.hint }}"><i></i>{{ s.label }}</span>{% endmacro %}
+{% macro disc(v) %}{% if v is not none and (v >= 0.01 or v <= -0.01) %}<span class="disc {{ 'down' if v > 0 else 'up' }}{{ ' minor' if -0.1 < v < 0.1 }}" title="vs its usual price">{{ badge(v) }}</span>{% endif %}{% endmacro %}

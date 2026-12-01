@@ -1,0 +1,2 @@
+Fonts: Inter, Bricolage Grotesque, Space Grotesk, JetBrains Mono, IBM Plex Mono, Fraunces.
+All licensed under the SIL Open Font License 1.1 (https://openfontlicense.org), bundled from the fontsource npm packages.

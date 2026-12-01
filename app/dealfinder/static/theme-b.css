@@ -1,0 +1,25 @@
+/* B · Prislapp: crisp, bold price tags with a lime highlight */
+:root{--font-body:"Inter",system-ui,sans-serif;--font-display:"Bricolage",system-ui,sans-serif;--font-num:"Bricolage","Inter",system-ui,sans-serif;
+--display-weight:750;--display-track:-.03em;--price-weight:800;
+--bg:#f2f3ee;--surface:#ffffff;--surface-2:#eef0e8;--ink:#0f1a14;--ink-2:#4b574f;--ink-3:#8a948c;--line:#e3e6dd;--line-strong:#c9cfc2;
+--brand:#123b2e;--brand-ink:#ffffff;--lime:#c8f03d;--focus:rgba(18,59,46,.15);
+--good:#1d7a48;--good-bg:#def3e5;--wait:#c2410c;--wait-bg:#fde8db;--sale:#9a6400;--sale-bg:#fbefc8;--high:#c2410c;--high-bg:#fde8db;
+--disc-bg:var(--lime);--disc-ink:#123b2e;--disc-radius:5px;--radius:18px;--radius-sm:12px;
+--shadow:0 1px 2px rgba(15,26,20,.04),0 4px 14px rgba(15,26,20,.04);--shadow-lg:0 14px 40px rgba(15,26,20,.12);
+--chart-line:#123b2e;--chart-fill:rgba(200,240,61,.22);--pic-bg:#ffffff;--header-bg:rgba(242,243,238,.85);--tab-bg:rgba(255,255,255,.9);--tab-on:#123b2e;
+--texture:radial-gradient(rgba(15,26,20,.07) 1px,transparent 1.2px) 0 0/18px 18px}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1411;--surface:#141d19;--surface-2:#1b2621;--ink:#eef3ef;--ink-2:#a8b5ad;--ink-3:#71807a;--line:#23302a;--line-strong:#34453d;
+--brand:#c8f03d;--brand-ink:#0d1411;--good:#7ddc9d;--good-bg:#173323;--wait:#ff9a6b;--wait-bg:#3a2218;--sale:#f2c14e;--sale-bg:#352a12;--high:#ff9a6b;--high-bg:#3a2218;
+--chart-line:#c8f03d;--chart-fill:rgba(200,240,61,.12);--pic-bg:#f4f6f1;--header-bg:rgba(13,20,17,.85);--tab-bg:rgba(20,29,25,.9);--tab-on:#c8f03d;
+--texture:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px) 0 0/18px 18px}}
+.disc{position:relative;padding:4px 8px 4px 15px;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%);border-radius:0 5px 5px 0;font-weight:800}
+.disc::before{content:"";position:absolute;left:6px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--surface)}
+.disc.up{background:var(--high-bg)}.disc.minor::before{background:var(--surface-2)}
+.card:hover{transform:translateY(-3px) rotate(-.3deg)}
+.tile:hover .disc{animation:swing .6s}
+@keyframes swing{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg)}60%{transform:rotate(5deg)}}
+.price{font-stretch:condensed}
+.logo .mark{background:var(--brand)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.decide-buy{background:linear-gradient(135deg,var(--good-bg),var(--surface) 70%)}.decide-wait{background:linear-gradient(135deg,var(--wait-bg),var(--surface) 70%)}
+.sig.big{font-weight:700}

@@ -1,10 +1,6 @@
 {% extends "base.html" %}{% block title %}{{ title }} · Dealfinder{% endblock %}{% block body %}
-<h1>{{ title }}</h1>
-{% if request.url.path == '/deals' %}<p class="sub">Cheap compared with each product's own price history, not the shop's "before" price.</p>
-{% elif request.url.path == '/popular' %}<p class="sub">Prisjakt's overall popularity ranking across your categories, with today's verdict.</p>
-{% endif %}
+<div class="pagehead"><h1>{{ title }}</h1>{% include "_legend.html" %}</div>
 {% include "_filters.html" %}
-<div class="legend"><span class="disc t-great">−20%</span> = 20% below its usual price (its median price over the past year) · <span class="conf">●○○</span> price history: under 5 months, ●●○ 5+, ●●● 10+ · {{ total }} products{% if total > rows|length %}, showing {{ rows|length }}{% endif %}</div>
-{% if has_key and unverified and request.url.path == '/deals' %}<form method="post" action="/deals/verify"><input type="hidden" name="ids" value="{{ unverified|join(',') }}"><input type="hidden" name="back" value="{{ request.url.path }}?{{ request.url.query }}"><button class="ghost">Check {{ unverified|length }} against full multi-year history ({{ unverified|length * 2 }} prepaid credits)</button></form>{% endif %}
-<div class="cards">{% set show_rank = request.url.path == '/popular' %}{% for r in rows %}{% include "_card.html" %}{% else %}<p class="empty">Nothing matches. Try fewer filters{% if refreshing %}, or wait for the update to finish{% endif %}.</p>{% endfor %}</div>
+<div class="cards">{% set show_rank = request.url.path == '/popular' %}{% for r in rows %}{% include "_card.html" %}{% else %}<p class="empty">Nothing matches{% if refreshing %} yet: the update is still running{% endif %}.</p>{% endfor %}</div>
+{% if has_key and unverified and request.url.path == '/deals' %}<form method="post" action="/deals/verify" class="foot-action"><input type="hidden" name="ids" value="{{ unverified|join(',') }}"><input type="hidden" name="back" value="{{ request.url.path }}?{{ request.url.query }}"><button class="ghost">Check {{ unverified|length }} against full history ({{ unverified|length * 2 }} credits)</button></form>{% endif %}
 {% endblock %}

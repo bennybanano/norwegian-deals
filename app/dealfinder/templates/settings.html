@@ -1,19 +1,20 @@
 {% extends "base.html" %}{% block title %}Settings · Dealfinder{% endblock %}{% block body %}
-<h1>Settings</h1>
-<section><h2>Data</h2><p>{{ stats.products }} products · {{ stats.points }} price points · {{ stats.deep }} with full multi-year history.
-Updates are free: they read Prisjakt's public pages (up to {{ pages * 44 }} most popular products per category, plus your watchlist).
-{% if scheduler_on %}Automatic update every night at {{ '%02d'|format(hour) }}:00.{% else %}Automatic nightly update is off.{% endif %}
-The first full update takes 2–3 hours; nightly updates 10–20 minutes.</p>
+<div class="pagehead"><h1>Settings</h1></div>
+<section class="panel" id="look"><h2>Look</h2><form method="post" action="/settings/theme" class="looks">
+{% for k, name, desc in [('a','Kvittering','Receipt paper, ink and stamps'),('b','Prislapp','Bold price tags, crisp and bright'),('c','Ticker','Dark, like a stock app')] %}
+<label class="look look-{{ k }} {{ 'on' if theme == k }}"><input type="radio" name="theme" value="{{ k }}" {{ 'checked' if theme == k }} onchange="location.href='/settings?theme={{ k }}#look'"><span class="sw"><i></i><i></i><i></i></span><b>{{ name }}</b><small>{{ desc }}</small></label>{% endfor %}
+<div class="actions"><button>Use this look</button></div></form></section>
+<section class="panel"><h2>Data</h2><p class="faint">{{ stats.products }} products · {{ stats.points }} prices recorded · {% if scheduler_on %}free update nightly at {{ '%02d'|format(hour) }}:00{% else %}nightly update off{% endif %}</p>
 <form method="post" action="/settings/refresh"><button {{ 'disabled' if refreshing }}>Update now</button></form>
-{% if runs %}<table class="list small"><thead><tr><th>Started (UTC)</th><th>Categories</th><th>Products</th><th>Pages read</th><th>Issues</th></tr></thead><tbody>{% for r in runs %}<tr><td>{{ r.started[:16].replace('T',' ') }}</td><td>{{ r.summary.categories }}</td><td>{{ r.summary.products_seen }}</td><td>{{ r.summary.pages_read }}</td><td>{{ r.summary.errors|join('; ') }}</td></tr>{% endfor %}</tbody></table>{% endif %}</section>
-<section id="alerts"><h2>🔔 Alerts to your phone (free)</h2>
-<p class="meta">Easiest: install the <b>ntfy</b> app (iPhone/Android, no account), tap ＋, subscribe to a made-up, hard-to-guess topic name, and paste <code>https://ntfy.sh/</code> + that name here. Anyone who knows the name can read the alerts, so make it long. Or paste a Discord webhook.</p>
-<form method="post" action="/settings/notify" class="filterbar"><label class="grow">ntfy topic address<input name="ntfy_url" value="{{ ntfy_url }}" placeholder="https://ntfy.sh/dealfinder-x7k2q9"></label>
-<label class="grow">Discord webhook (optional)<input name="discord_webhook" value="{{ discord_webhook }}" placeholder="https://discord.com/api/webhooks/…"></label>
-<button>Save</button><button name="test" value="1" class="ghost">Save and send a test</button></form></section>
-<section><h2>Categories</h2><form class="filters" method="post" action="/settings/categories/add"><input name="text" placeholder="prisjakt.no/c/... link or category number" required><button>Add</button></form>
-<table class="list small"><tbody>{% for c in cats %}<tr class="{{ '' if c.tracked else 'dim' }}"><td>{{ c.name or c.id }}</td><td class="n">{{ c.n }} products</td><td class="meta">{{ (c.last_refresh or 'never')[:16].replace('T',' ') }}</td><td><form method="post" action="/settings/categories/{{ c.id }}/toggle"><button class="ghost">{{ 'Stop tracking' if c.tracked else 'Track' }}</button></form></td></tr>{% endfor %}</tbody></table></section>
-<section><h2>Excluded shops</h2><p class="meta">Prices from these shops are ignored. Mobile operators are listed by default because their phone prices need a subscription. Add any shop you never buy from.</p>
+{% if runs %}<table class="tbl"><thead><tr><th>Started (UTC)</th><th>Categories</th><th>Products</th><th>Pages read</th><th>Issues</th></tr></thead><tbody>{% for r in runs %}<tr><td>{{ r.started[:16].replace('T',' ') }}</td><td>{{ r.summary.categories }}</td><td>{{ r.summary.products_seen }}</td><td>{{ r.summary.pages_read }}</td><td>{{ r.summary.errors|join('; ') }}</td></tr>{% endfor %}</tbody></table>{% endif %}</section>
+<section class="panel" id="alerts"><h2>Alerts to your phone</h2>
+<p class="faint">Sent when a tracked product hits your target, becomes a good price or reaches a new low.</p>
+<form method="post" action="/settings/notify" class="stack"><label>ntfy topic address<input name="ntfy_url" value="{{ ntfy_url }}" placeholder="https://ntfy.sh/dealfinder-x7k2q9"></label>
+<label>Discord webhook<input name="discord_webhook" value="{{ discord_webhook }}" placeholder="https://discord.com/api/webhooks/…"></label>
+<div class="actions"><button>Save</button><button name="test" value="1" class="ghost">Send a test</button></div></form></section>
+<section class="panel"><h2>Categories</h2><form class="inline" method="post" action="/settings/categories/add"><input name="text" placeholder="prisjakt.no/c/... link or category number" required><button>Add</button></form>
+<table class="tbl"><tbody>{% for c in cats %}<tr class="{{ '' if c.tracked else 'dim' }}"><td>{{ c.name or c.id }}</td><td class="n">{{ c.n }} products</td><td class="faint">{{ (c.last_refresh or 'never')[:16].replace('T',' ') }}</td><td><form method="post" action="/settings/categories/{{ c.id }}/toggle"><button class="ghost">{{ 'Stop tracking' if c.tracked else 'Track' }}</button></form></td></tr>{% endfor %}</tbody></table></section>
+<section class="panel"><h2>Ignored shops</h2><p class="faint">Never counted. Mobile operators are here because their prices need a subscription.</p>
 <form method="post" action="/settings/shops"><textarea name="text" rows="3">{{ shops }}</textarea><button>Save and re-score</button></form></section>
-{% if has_key %}<section><h2>ReefAPI credits used (prepaid, optional)</h2><table class="list small"><tbody>{% for d in days %}<tr><td>{{ d.day }}</td><td class="n">{{ d.used }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+{% if has_key %}<section class="panel"><h2>ReefAPI credits used (prepaid, optional)</h2><table class="tbl"><tbody>{% for d in days %}<tr><td>{{ d.day }}</td><td class="n">{{ d.used }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
 {% endblock %}

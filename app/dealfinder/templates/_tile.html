@@ -1,4 +1,3 @@
-<a class="tile" href="/product/{{ r.id }}"><div class="timg">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
-{% if r.vs_ref is not none and r.vs_ref >= 0.005 %}<span class="disc {{ tone(r.vs_ref) }} tdisc">{{ badge(r.vs_ref) }}</span>{% endif %}</div>
-<div class="tname">{{ r.name }}</div><div class="tprice">{{ kr(r.cur) }}</div>
-<div class="tfoot"><span class="v {{ r.verdict }}" title="{{ HELP[r.verdict] }}">{{ ICON[r.verdict] }} {{ LABEL[r.verdict] }}</span></div></a>
+{% from "_macros.html" import sig, disc %}<a class="tile" href="/product/{{ r.id }}" style="--i:{{ [loop.index0 if loop is defined else 0, 8]|min }}">
+<div class="pic">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}{{ disc(r.vs_ref) }}</div>
+<h3 class="name">{{ r.name }}</h3><div class="price">{{ kr(r.cur) }}</div>{{ sig(r.verdict, r.m) }}</a>

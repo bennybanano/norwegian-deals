@@ -1,8 +1,7 @@
-{% extends "base.html" %}{% block title %}Search · Dealfinder{% endblock %}{% block body %}
-<h1>Search</h1>
-<form class="filterbar" method="get"><label class="grow">Your products<input name="q" value="{{ q }}" placeholder="Product or brand, e.g. switch 2" autofocus></label><button>Search</button></form>
-<form class="filterbar" method="post" action="/lookup"><label class="grow">Anything on Prisjakt (free): paste a product link from the Prisjakt app or site<input name="text" placeholder="https://www.prisjakt.no/product.php?p=…" required></label><button class="ghost">Look up and watch</button></form>
-{% if q %}<div class="legend">{{ total }} of your products match{% if has_key %} · <a href="/search?q={{ q|urlencode }}&remote=1">search all of Prisjakt (2 prepaid credits)</a>{% endif %}</div>
-<div class="cards">{% for r in rows %}{% include "_card.html" %}{% else %}<p class="empty">Not in your products yet. Paste its Prisjakt link above to add it.</p>{% endfor %}</div>{% endif %}
-{% if found is not none %}<h2>On Prisjakt</h2><div class="cards">{% for r in found if r.row_type == 'product' %}<a class="card" href="/product/{{ r.product_id }}"><div class="thumb">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div><div class="body"><div class="name">{{ r.title }}</div><div class="meta">{{ r.category.name if r.category }}</div><div class="pricerow"><span class="price">{{ kr(r.lowest_price) }}</span></div></div></a>{% endfor %}</div>{% endif %}
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Search · Dealfinder{% endblock %}{% block body %}
+<form class="searchbar" method="get">{{ icon('search') }}<input name="q" value="{{ q }}" placeholder="Search your products" autofocus></form>
+<form class="inline" method="post" action="/lookup"><input name="text" placeholder="Or paste a prisjakt.no product link" required><button class="ghost">Look up</button></form>
+{% if q %}<p class="count">{{ total }} found{% if has_key %} · <a href="/search?q={{ q|urlencode }}&remote=1">Search all of Prisjakt (2 credits)</a>{% endif %}</p>
+<div class="cards">{% for r in rows %}{% include "_card.html" %}{% else %}<p class="empty">Not in your products yet. Paste its Prisjakt link above.</p>{% endfor %}</div>{% endif %}
+{% if found is not none %}<h2>On Prisjakt</h2><div class="cards">{% for r in found if r.row_type == 'product' %}<a class="card" href="/product/{{ r.product_id }}"><div class="pic">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div><div class="info"><h3 class="name">{{ r.title }}</h3><div class="pricerow"><span class="price">{{ kr(r.lowest_price) }}</span></div></div></a>{% endfor %}</div>{% endif %}
 {% endblock %}

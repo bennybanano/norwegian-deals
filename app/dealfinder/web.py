@@ -31,7 +31,57 @@ def badge(v):
 T.env.filters["fromjson"] = json.loads
 T.env.filters["stock"] = lambda v: {"InStock": "In stock", "OutOfStock": "Out of stock", "Backorder": "Backorder",
     "PreOrder": "Pre-order", "LimitedAvailability": "Few left", "SoldOut": "Sold out"}.get(v or "", (v or "").replace("_", " "))
-T.env.globals.update(LABEL=LABEL, ICON=ICON, HELP=HELP, kr=kr, tone=tone, badge=badge, spark=chart.spark)
+SIGNALS = {  # one clear signal per product: (label, one-line meaning)
+    "check": ("Check price", "Suspiciously cheap: often a subscription price or another product"),
+    "wait": ("Wait", "Likely cheaper within weeks"),
+    "best": ("Lowest ever", "Cheaper than at any point in its history"),
+    "good": ("Good price", "Rarely this cheap"),
+    "sale": ("Routine sale", "On sale, but it's this cheap often"),
+    "high": ("Above usual", "Costs more than it usually does"),
+    "new": ("New", "Too little history to judge yet"),
+    "normal": ("Usual price", "About what it normally costs"),
+}
+def signal(verdict, m):
+    adv = ((m or {}).get("bw") or {}).get("advice")
+    key = ("check" if verdict == "CHECK" else "wait" if adv == "WAIT" else "best" if verdict == "EXCEPTIONAL"
+           else "good" if verdict == "GOOD" or adv == "BUY" else "sale" if verdict == "FAIR-SALE"
+           else "high" if verdict == "ABOVE-NORMAL" else "new" if verdict == "INSUFFICIENT" else "normal")
+    return dict(key=key, label=SIGNALS[key][0], hint=SIGNALS[key][1])
+def note(r):
+    """The single most useful extra fact for a list card, or empty."""
+    m = r.get("m") or {}; bw = m.get("bw") or {}
+    if r.get("in_stock") == 0: return "Out of stock"
+    if r.get("member"): return "Member price"
+    if m.get("pct_cheaper_days") == 0 and m.get("days"): return f"Lowest in {m['days']} days"
+    if bw.get("advice") == "WAIT" and bw.get("sale_price"): return f"Usually drops to {kr(bw['sale_price'])}"
+    if bw.get("sales_per_year", 0) >= 3 and bw.get("on_sale"): return f"On sale ~{bw['sales_per_year']:.0f}× a year"
+    if (m.get("drift_90") or 0) < -0.04: return f"Falls ~{-m['drift_90']:.0%} every 3 months"
+    return ""
+def qs(request, **change):
+    """Current URL with some query parameters changed (None removes one)."""
+    from urllib.parse import urlencode
+    q = dict(request.query_params); q.pop("msg", None)
+    for k, v in change.items():
+        if v in (None, "", 0): q.pop(k, None)
+        else: q[k] = v
+    return request.url.path + ("?" + urlencode(q) if q else "")
+def theme_of(request):
+    t = request.query_params.get("theme") or request.cookies.get("theme") or db.get_setting("theme") or "b"
+    return t if t in ("a", "b", "c") else "b"
+T.env.globals.update(LABEL=LABEL, ICON=ICON, HELP=HELP, kr=kr, tone=tone, badge=badge, spark=chart.spark,
+                     signal=signal, note=note, SIGNALS=SIGNALS, qs=qs)
+
+@app.middleware("http")
+async def remember_theme(request: Request, call_next):
+    resp = await call_next(request)
+    t = request.query_params.get("theme")
+    if t in ("a", "b", "c"): resp.set_cookie("theme", t, max_age=3600 * 24 * 365)
+    return resp
+
+@app.post("/settings/theme")
+def set_theme(theme: str = Form("b")):
+    if theme in ("a", "b", "c"): db.set_setting("theme", theme)
+    r = RedirectResponse("/settings?msg=Look saved", status_code=303); r.delete_cookie("theme"); return r
 
 @app.on_event("startup")
 def _start():
@@ -40,8 +90,15 @@ def _start():
 def ctx(request, **kw):
     c = db.conn()
     pr = c.execute("SELECT text FROM progress WHERE id=1").fetchone()
-    kw.update(request=request, credits_month=reef.used_month(), refreshing=scheduler.running(),
-              progress=pr["text"] if pr and scheduler.running() else "", has_key=bool(config.REEF_KEY),
+    ptxt = pr["text"] if pr and scheduler.running() else ""
+    import re as _re
+    pct = None
+    if ptxt:
+        mc, mp = _re.search(r"(\d+)/(\d+)", ptxt), _re.search(r"(\d+) of (\d+)", ptxt)
+        if mc: pct = ((int(mc[1]) - 1) + (int(mp[1]) / int(mp[2]) if mp else 0)) / int(mc[2])
+        elif mp: pct = int(mp[1]) / int(mp[2])
+    kw.update(request=request, credits_month=reef.used_month(), refreshing=scheduler.running(), theme=theme_of(request),
+              progress=ptxt, progress_pct=pct, has_key=bool(config.REEF_KEY),
               categories=c.execute("""SELECT DISTINCT c.id, c.name FROM categories c JOIN products p ON p.category_id=c.id
                                       WHERE c.name IS NOT NULL ORDER BY c.name""").fetchall(),
               watch_count=c.execute("SELECT COUNT(DISTINCT product_id) FROM list_items").fetchone()[0],
@@ -124,11 +181,11 @@ def children(node_id):
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     rails = [
-        ("🆕 New deals today", "/deals?sort=score&level=GOOD", browse(level="GOOD", new_days=1, in_stock=1, limit=12)[0]),
-        ("⚡ Buy now: rare prices", "/deals?advice=BUY", browse(advice="BUY", in_stock=1, limit=12)[0]),
-        ("📉 Biggest discounts", "/deals?level=FAIR-SALE&sort=percent", browse(level="FAIR-SALE", sort="percent", in_stock=1, limit=12)[0]),
-        ("🏆 Most popular", "/popular", browse(sort="popular", limit=12)[0]),
-        ("★ From your lists", "/mine", browse(watch=1, sort="score", limit=12)[0]),
+        ("New today", "/deals?sort=score&level=GOOD", browse(level="GOOD", new_days=1, in_stock=1, limit=12)[0]),
+        ("Rare low prices", "/deals?advice=BUY", browse(advice="BUY", in_stock=1, limit=12)[0]),
+        ("Biggest drops", "/deals?level=FAIR-SALE&sort=percent", browse(level="FAIR-SALE", sort="percent", in_stock=1, limit=12)[0]),
+        ("Most popular", "/popular", browse(sort="popular", limit=12)[0]),
+        ("Your lists", "/mine", browse(watch=1, sort="score", limit=12)[0]),
     ]
     tops, _ = children(None)
     return T.TemplateResponse("home.html", ctx(request, rails=[r for r in rails if r[2]], tops=tops))

@@ -1,17 +1,23 @@
-<form class="filterbar" method="get">
-<label class="grow">Sort<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label>
-<label class="grow">Deal rating<select name="level" onchange="this.form.submit()"><option value="">Any</option>
-{% for v, t in [('EXCEPTIONAL','★ Exceptional'),('GOOD','✓ Good deal or better'),('FAIR-SALE','% Any sale or better')] %}<option value="{{ v }}" {{ 'selected' if f.level==v }}>{{ t }}</option>{% endfor %}</select></label>
-{% if not cat %}<label class="grow">Category<select name="category" onchange="this.form.submit()"><option value="0">All</option>{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if f.category==c.id }}>{{ c.name }}</option>{% endfor %}</select></label>{% endif %}
-<details class="more" {{ 'open' if f.brand or f.price_min or f.price_max or f.min_below or f.confidence or f.top or f.q }}><summary>More filters</summary><div class="morebox">
-<label>Name contains<input name="q" value="{{ f.q or '' }}" placeholder="e.g. switch 2"></label>
+{% from "_macros.html" import icon %}
+<div class="chips">
+{% for v, t in [('', 'All'), ('FAIR-SALE', 'On sale'), ('GOOD', 'Good prices')] %}<a class="chip {{ 'on' if (f.level if f.level in ('FAIR-SALE','GOOD') else '') == v }}" href="{{ qs(request, level=v or 'any') if not v else qs(request, level=v) }}">{{ t }}</a>{% endfor %}
+<span class="sep"></span>
+<a class="chip {{ 'on' if f.advice == 'BUY' }}" href="{{ qs(request, advice=None if f.advice == 'BUY' else 'BUY') }}">{{ icon('bolt') }}Buy now</a>
+<a class="chip {{ 'on' if f.advice == 'NOWAIT' }}" href="{{ qs(request, advice=None if f.advice == 'NOWAIT' else 'NOWAIT') }}">Hide waits</a>
+<a class="chip {{ 'on' if f.in_stock }}" href="{{ qs(request, in_stock='0' if f.in_stock else '1') }}">In stock</a>
+</div>
+<div class="toolbar"><form method="get" class="sortform">
+{% for k in ['level','advice','in_stock','category','brand','price_min','price_max','min_below','confidence','top','q'] %}{% if f[k] and not (k == 'category' and cat) %}<input type="hidden" name="{{ k }}" value="{{ f[k] }}">{% endif %}{% endfor %}
+<label class="sort">{{ icon('layers') }}<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label>
+</form><span class="count">{{ total }} products</span>
+<details class="sheet"><summary>{{ icon('sliders') }}Filters{% set nf = [f.brand, f.price_min, f.price_max, f.min_below, f.confidence, f.top, f.q, (f.category if not cat else 0)]|select|list|length %}{% if nf %}<b class="dot">{{ nf }}</b>{% endif %}</summary>
+<form method="get" class="sheetbody"><input type="hidden" name="sort" value="{{ f.sort }}">{% for k in ['level','advice','in_stock'] %}{% if f[k] %}<input type="hidden" name="{{ k }}" value="{{ f[k] }}">{% endif %}{% endfor %}
+{% if not cat %}<label>Category<select name="category"><option value="0">All</option>{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if f.category==c.id }}>{{ c.name }}</option>{% endfor %}</select></label>{% endif %}
 <label>Brand<select name="brand"><option value="">All</option>{% for b in brands %}<option {{ 'selected' if f.brand==b.brand }}>{{ b.brand }}</option>{% endfor %}</select></label>
-<label>Price from<input type="number" name="price_min" value="{{ f.price_min or '' }}" min="0" placeholder="kr"></label>
-<label>Price to<input type="number" name="price_max" value="{{ f.price_max or '' }}" min="0" placeholder="kr"></label>
-<label>At least % below usual price<input type="number" name="min_below" value="{{ f.min_below or '' }}" min="0" max="90" placeholder="e.g. 15"></label>
-<label>Price history at least<select name="confidence"><option value="">Any</option><option value="medium" {{ 'selected' if f.confidence=='medium' }}>●●○ 5 months</option><option value="high" {{ 'selected' if f.confidence=='high' }}>●●● 10 months</option></select></label>
+<label>Name contains<input name="q" value="{{ f.q or '' }}" placeholder="switch 2"></label>
+<div class="pair"><label>Price from<input type="number" name="price_min" value="{{ f.price_min or '' }}" placeholder="kr"></label><label>to<input type="number" name="price_max" value="{{ f.price_max or '' }}" placeholder="kr"></label></div>
+<label>At least % below usual<input type="number" name="min_below" value="{{ f.min_below or '' }}" placeholder="15"></label>
+<label>Price history<select name="confidence"><option value="">Any length</option><option value="medium" {{ 'selected' if f.confidence=='medium' }}>5+ months</option><option value="high" {{ 'selected' if f.confidence=='high' }}>10+ months</option></select></label>
 <label>Popularity<select name="top"><option value="0">Any</option>{% for n in [3,10,25,50] %}<option value="{{ n }}" {{ 'selected' if f.top==n }}>Top {{ n }} in its category</option>{% endfor %}</select></label>
-<label>Buy or wait<select name="advice"><option value="">Any</option><option value="BUY" {{ 'selected' if f.advice=='BUY' }}>⚡ Buy now only</option><option value="NOWAIT" {{ 'selected' if f.advice=='NOWAIT' }}>Hide ⏳ wait</option></select></label>
-<label class="check"><input type="hidden" name="in_stock" value="0"><input type="checkbox" name="in_stock" value="1" {{ 'checked' if f.in_stock }}> In stock only</label>
-<button>Apply</button> <a href="{{ request.url.path }}" class="reset">Reset</a>{% if cat and f.brand %}<input type="hidden" name="brand" value="{{ f.brand }}">{% endif %}</div></details>
-</form>
+<div class="actions"><button>Show results</button><a href="{{ request.url.path }}" class="btn ghost">Clear</a></div></form></details>
+</div>

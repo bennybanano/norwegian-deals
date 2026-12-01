@@ -1,8 +1,7 @@
-{% extends "base.html" %}{% block title %}Today · Dealfinder{% endblock %}{% block body %}
-<h1>Today</h1><p class="sub">Deals judged against each product's own price history.</p>
-<form class="filterbar" method="get" action="/search"><label class="grow"><input name="q" placeholder="🔍 Search your products, e.g. switch 2"></label></form>
-{% for title, more, rows in rails %}<section class="rail"><div class="railhead"><h2>{{ title }}</h2><a href="{{ more }}">See all →</a></div>
-<div class="tiles">{% for r in rows %}{% include "_tile.html" %}{% endfor %}</div></section>{% else %}<p class="empty">Nothing yet. The first update fills this page{% if refreshing %} (running now){% endif %}.</p>{% endfor %}
-{% if tops %}<section><div class="railhead"><h2>📂 Categories</h2><a href="/categories">All →</a></div>
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Dealfinder{% endblock %}{% block body %}
+<form class="searchbar" method="get" action="/search">{{ icon('search') }}<input name="q" placeholder="Search products"></form>
+{% for title, more, rows in rails %}<section class="rail"><div class="railhead"><h2>{{ title }}</h2><a href="{{ more }}">All{{ icon('chev') }}</a></div>
+<div class="tiles">{% for r in rows %}{% include "_tile.html" %}{% endfor %}</div></section>{% else %}<p class="empty">Nothing yet. The first update fills this page{% if refreshing %}: it's running now{% endif %}.</p>{% endfor %}
+{% if tops %}<section class="rail"><div class="railhead"><h2>Browse</h2><a href="/categories">All{{ icon('chev') }}</a></div>
 <div class="catgrid">{% for n in tops %}{% include "_catcard.html" %}{% endfor %}</div></section>{% endif %}
 {% endblock %}

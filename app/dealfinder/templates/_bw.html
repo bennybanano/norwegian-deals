@@ -1,21 +1,17 @@
-{% set bw = m.bw %}{% if bw %}{% set pc = (bw.p_cheaper30 * 100)|round|int %}{% set sc = ((bw.sale_chance30 or 0) * 100)|round|int %}
-<section class="bw bw-{{ bw.advice }}">
-{% if bw.advice == 'BUY' %}<div class="bw-head">⚡ Buy now: rare price</div>
-<p>It has rarely been this cheap. Only about {{ pc }}% chance it gets cheaper within a month.</p>
-{% elif bw.advice == 'WAIT' %}<div class="bw-head">⏳ Wait if you can</div>
-<p>{% if m.vs_ref is not none and m.vs_ref < -0.03 %}It costs {{ (-m.vs_ref * 100)|round|int }}% more than usual{% else %}It's above its typical sale price of {{ kr(bw.sale_price) }}{% endif %}, and it goes on sale about {{ bw.sales_per_year }}× a year.
-In tests on past prices, waiting in this situation saved about 6–7% on average, usually within 6 weeks.</p>
-{% elif bw.advice == 'CHECK' %}<div class="bw-head">! Check the price first</div><p>This is far below anything normal for this product. Make sure it's the same product, new, and without a subscription.</p>
-{% elif bw.on_sale %}<div class="bw-head">👍 Routine sale: fine to buy, no rush</div>
-<p>It drops to about this level roughly {{ bw.sales_per_year }}× a year, so it will likely come around again. Buy if you need it now.</p>
-{% elif sc >= 30 and bw.vs_sale < -0.02 %}<div class="bw-head">👍 Fine to buy, but sales are common</div>
-<p>Normal price. It goes on sale about {{ bw.sales_per_year }}× a year, usually to around {{ kr(bw.sale_price) }}: about {{ sc }}% chance of a sale within a month.</p>
-{% else %}<div class="bw-head">👍 Fine to buy</div>
-<p>Normal price, and sales are uncommon for this product (about {{ sc }}% chance within a month). No strong reason to wait.</p>{% endif %}
-<dl class="facts"><div><dt>Chance it gets cheaper within 30 days</dt><dd>{{ pc }}%</dd></div>
-<div><dt>On sale per year</dt><dd>~{{ bw.sales_per_year }}×</dd></div>
-<div><dt>Typical sale price</dt><dd>{{ kr(bw.sale_price) }}</dd></div>
-{% if bw.sale_chance30 is not none %}<div><dt>Chance of a sale within 30 days</dt><dd>{{ sc }}%</dd></div>{% endif %}</dl>
-{% if bw.seasonal and bw.seasonal >= 0.1 %}<p class="meta">❄ Last year it dropped another {{ (bw.seasonal * 100)|round|int }}% in the month after this date.</p>{% endif %}
-{% if bw.history_days < 180 %}<p class="meta">Based on only {{ bw.history_days }} days of price history, so treat the sale frequency as rough.</p>{% endif %}
+{% from "_macros.html" import icon %}{% set bw = m.bw %}{% if bw %}{% set pc = (bw.p_cheaper30 * 100)|round|int %}{% set sc = ((bw.sale_chance30 or 0) * 100)|round|int %}
+{% set kind = 'check' if bw.advice == 'CHECK' else 'wait' if bw.advice == 'WAIT' else 'buy' if bw.advice == 'BUY' else 'ok' %}
+<section class="decide decide-{{ kind }}">
+<div class="dhead">{% if kind == 'buy' %}{{ icon('bolt') }}<b>Buy now</b><span>rarely this cheap</span>
+{% elif kind == 'wait' %}{{ icon('clock') }}<b>Wait if you can</b><span>likely cheaper within weeks</span>
+{% elif kind == 'check' %}{{ icon('info') }}<b>Check before buying</b><span>far below anything normal</span>
+{% elif bw.on_sale %}{{ icon('check') }}<b>Fine to buy</b><span>a routine sale, no rush</span>
+{% else %}{{ icon('check') }}<b>Fine to buy</b><span>{{ 'sales are common, though' if sc >= 30 and bw.vs_sale < -0.02 else 'no reason to wait' }}</span>{% endif %}</div>
+<div class="stats">
+<div><span class="k">Cheaper within 30 days</span><span class="v">{{ pc }}%</span><span class="bar"><i style="width:{{ pc }}%"></i></span></div>
+<div><span class="k">Sales per year</span><span class="v">{{ bw.sales_per_year|round|int }}</span></div>
+<div><span class="k">Typical sale price</span><span class="v">{{ kr(bw.sale_price) }}</span></div>
+</div>
+{% if kind == 'wait' %}<p class="dnote">Waiting in this situation saved 6–7% on average in tests on past prices.</p>{% endif %}
+{% if bw.seasonal and bw.seasonal >= 0.1 %}<p class="dnote">Last year it fell another {{ (bw.seasonal * 100)|round|int }}% in the month after this date.</p>{% endif %}
+{% if bw.history_days < 180 %}<p class="dnote faint">Based on {{ bw.history_days }} days of history.</p>{% endif %}
 </section>{% endif %}
