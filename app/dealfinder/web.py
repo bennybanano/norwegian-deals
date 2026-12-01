@@ -313,13 +313,17 @@ def import_page(request: Request, msg: str = ""):
 
 @app.post("/import")
 def import_run(text: str = Form(""), list_id: int = Form(1), new_list: str = Form("")):
+    import urllib.parse as _up
     c = db.conn()
-    if new_list.strip():
-        list_id = c.execute("INSERT INTO lists(name, created) VALUES(?, datetime('now'))", (new_list.strip()[:60],)).lastrowid; c.commit()
     n = len(importer.parse(text))
     if not n: return RedirectResponse("/import?msg=Nothing to import", status_code=303)
+    if new_list.strip():                     # an existing list of that name is reused, so importing the same list twice is harmless
+        name = new_list.strip()[:60]
+        row = c.execute("SELECT id FROM lists WHERE lower(name)=lower(?)", (name,)).fetchone()
+        list_id = row["id"] if row else c.execute("INSERT INTO lists(name, created) VALUES(?, datetime('now'))", (name,)).lastrowid; c.commit()
+    lname = (c.execute("SELECT name FROM lists WHERE id=?", (list_id,)).fetchone() or {"name": "list"})["name"]
     waits = importer.start(text, list_id)
-    return RedirectResponse(f"/import?msg=Importing {n} products in the background"
+    return RedirectResponse(f"/import?msg=Importing {n} products into {_up.quote(lname)} in the background"
                             + (", starting when the current update finishes" if waits else ""), status_code=303)
 
 @app.post("/lists")
