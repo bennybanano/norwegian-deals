@@ -300,9 +300,9 @@ def import_run(text: str = Form(""), list_id: int = Form(1), new_list: str = For
         list_id = c.execute("INSERT INTO lists(name, created) VALUES(?, datetime('now'))", (new_list.strip()[:60],)).lastrowid; c.commit()
     n = len(importer.parse(text))
     if not n: return RedirectResponse("/import?msg=Nothing to import", status_code=303)
-    if not importer.start(text, list_id):
-        return RedirectResponse("/import?msg=An update is running: try again in a few minutes", status_code=303)
-    return RedirectResponse(f"/import?msg=Importing {n} products in the background", status_code=303)
+    waits = importer.start(text, list_id)
+    return RedirectResponse(f"/import?msg=Importing {n} products in the background"
+                            + (", starting when the current update finishes" if waits else ""), status_code=303)
 
 @app.post("/lists")
 def list_create(name: str = Form(...)):

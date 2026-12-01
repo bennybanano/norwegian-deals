@@ -84,7 +84,7 @@ def run(text, list_id):
 
 def start(text, list_id):
     from . import scheduler
-    return scheduler.run_now(lambda: run(text, list_id))
+    return scheduler.queue(lambda: run(text, list_id))   # True if it waits for an update first
 
 
 def _norm(t):
