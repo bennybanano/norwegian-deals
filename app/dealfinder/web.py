@@ -99,7 +99,7 @@ def set_mode(mode: str = Form("auto")):
 
 @app.on_event("startup")
 def _start():
-    db.init(); ingest.fix_bad_snapshots(); scheduler.start()
+    db.init(); ingest.set_progress(""); ingest.fix_bad_snapshots(); scheduler.start()   # clear text left by a job cut off by a restart
 
 def progress_state():
     """What the background job is doing, and how far along it is (0-1, or None when unknown)."""
