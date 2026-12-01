@@ -12,13 +12,13 @@
 <main>{% if msg %}<p class="toast">{{ msg }}</p>{% endif %}{% block body %}{% endblock %}</main>
 <nav class="tabbar">{% for path, ic, name in [('/','home','Today'),('/deals','tag','Deals'),('/categories','grid','Browse'),('/mine','star','Lists'),('/search','search','Search')] %}
 <a href="{{ path }}" class="{{ 'on' if (request.url.path == '/' if path == '/' else request.url.path.startswith(path) or (path == '/categories' and request.url.path.startswith('/c/'))) }}">{{ icon(ic) }}<span>{{ name }}</span>{% if path == '/mine' and watch_count %}<b class="dot">{{ watch_count }}</b>{% endif %}</a>{% endfor %}</nav>
-<script>(()=>{const b=document.getElementById('busy'),arc=b.querySelector('.arc'),num=b.querySelector('b'),tt=b.querySelector('.tt'),eta=b.querySelector('.eta');let on=!b.hidden,shut,next;
+<script>(()=>{const b=document.getElementById('busy'),arc=b.querySelector('.arc'),num=b.querySelector('b'),tt=b.querySelector('.tt'),eta=b.querySelector('.eta');let on=!b.hidden,next;
 const left=s=>s<60?'Under a minute left':s<5400?'About '+Math.round(s/60)+' min left':'About '+(s/3600).toFixed(1).replace('.0','')+' h left';
 const set=s=>{if(s.running){on=true;b.hidden=false;b.classList.remove('done','out');tt.textContent=s.text||'Updating';eta.textContent=s.left!=null?left(s.left):'';b.classList.toggle('indet',s.pct==null);
 if(s.pct!=null){arc.style.strokeDashoffset=100-s.pct*100;num.textContent=Math.round(s.pct*100)+'%'}else num.textContent=''}
 else if(on){on=false;b.classList.remove('indet');b.classList.add('done');arc.style.strokeDashoffset=0;num.textContent='';tt.textContent='Done';eta.textContent='';
 setTimeout(()=>{b.classList.add('out');setTimeout(()=>{if(!on){b.hidden=true;b.classList.remove('done','out','open')}},300)},1800)}};
 const tick=()=>{clearTimeout(next);fetch('/progress').then(r=>r.json()).then(set).catch(()=>{}).finally(()=>next=setTimeout(tick,on?3000:15000))};
-b.onclick=()=>{tick();b.classList.add('open');clearTimeout(shut);shut=setTimeout(()=>b.classList.remove('open'),3500)};
+b.onclick=()=>{if(b.classList.toggle('open'))tick()};document.addEventListener('pointerdown',e=>{if(!b.contains(e.target))b.classList.remove('open')});
 next=setTimeout(tick,on?3000:15000)})()</script>
 </body></html>
