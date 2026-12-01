@@ -71,7 +71,7 @@ def run(text, list_id):
             a = c.execute("SELECT a.price, p.name FROM assessments a JOIN products p ON p.id=a.product_id WHERE a.product_id=?", (pid,)).fetchone()
             c.execute("""INSERT INTO list_items(list_id, product_id, added_at, added_price, target_price, rules) VALUES(?,?,datetime('now'),?,?,?)
                          ON CONFLICT(list_id, product_id) DO UPDATE SET target_price=COALESCE(excluded.target_price, target_price)""",
-                      (list_id, pid, a["price"] if a else None, it.get("target"), json.dumps(["target", "good", "low"])))
+                      (list_id, pid, a["price"] if a else None, it.get("target"), json.dumps(["target", "good"])))
             c.execute("UPDATE products SET watch=1 WHERE id=?", (pid,)); c.commit()
             nm = c.execute("SELECT name FROM products WHERE id=?", (pid,)).fetchone()
             results.append(dict(line=it["line"], ok=True, pid=pid, name=(nm["name"] if nm and nm["name"] else str(pid)),
