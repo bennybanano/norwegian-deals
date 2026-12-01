@@ -11,7 +11,7 @@
 <form method="post" action="/settings/notify" class="stack"><label>ntfy topic address<input name="ntfy_url" value="{{ ntfy_url }}" placeholder="https://ntfy.sh/dealfinder-x7k2q9"></label>
 <label>Discord webhook<input name="discord_webhook" value="{{ discord_webhook }}" placeholder="https://discord.com/api/webhooks/…"></label>
 <div class="actions"><button>Save</button><button name="test" value="1" class="ghost">Send a test</button></div></form></section>
-<section class="panel"><h2>Categories</h2><form class="inline" method="post" action="/settings/categories/add"><input name="text" placeholder="prisjakt.no/c/... link or category number" required><button>Add</button></form>
+<section class="panel"><h2>Categories</h2><form class="inline" method="post" action="/settings/categories/add"><input name="text" placeholder="Prisjakt category link" required><button>Add</button></form>
 <input class="catfilter" type="search" placeholder="Filter categories" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.catrow').forEach(r=>r.hidden=!r.dataset.name.includes(q))">
 <div class="catlist">{% for c in cats %}<label class="catrow" data-name="{{ (c.name or c.id|string)|lower }}"><span><b>{{ c.name or c.id }}</b><small>{{ c.n }} products · {{ ('updated ' ~ (c.last_refresh|when)) if c.last_refresh else 'not read yet' }}</small></span><input type="checkbox" class="switch" data-cat="{{ c.id }}" {{ 'checked' if c.tracked }} aria-label="Track {{ c.name }}"></label>{% endfor %}</div>
 <script>document.querySelectorAll('.switch[data-cat]').forEach(x=>x.onchange=()=>{const f=new FormData();f.append('on',x.checked?'1':'0');

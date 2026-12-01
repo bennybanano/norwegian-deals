@@ -114,7 +114,7 @@ def update_category(cat_id, pages=None, label=""):
         if len(d["products"]) < 44: break
     c.commit()
     for i, pid in enumerate(need_page, 1):
-        set_progress(f"{label}{row['name'] if row else cat_id}: reading product {i} of {len(need_page)}")
+        set_progress(f"{row['name'] if row else cat_id} · {i} of {len(need_page)}{label}")
         try: read_product_page(pid)
         except Exception as e: log.warning("product page %s: %s", pid, e)
     for pid in seen: assess_product(pid)
@@ -127,7 +127,7 @@ def update_all():
     cats = db.conn().execute("SELECT id, name FROM categories WHERE tracked=1 ORDER BY name").fetchall()
     for i, cat in enumerate(cats, 1):
         try:
-            n, k = update_category(cat["id"], label=f"Category {i}/{len(cats)} · ")
+            n, k = update_category(cat["id"], label=f" · category {i}/{len(cats)}")
             s["categories"] += 1; s["products_seen"] += n; s["pages_read"] += k
         except Exception as e:
             s["errors"].append(f"{cat['name']}: {str(e)[:120]}"); log.exception("category %s", cat["id"])

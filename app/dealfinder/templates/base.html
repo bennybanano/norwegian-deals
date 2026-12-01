@@ -1,18 +1,18 @@
 {% from "_macros.html" import icon %}<!doctype html><html lang="en" data-mode="{{ mode }}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">{% if mode == 'auto' %}<meta name="theme-color" content="#f3f5f2" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0e0d" media="(prefers-color-scheme: dark)">{% else %}<meta name="theme-color" content="{{ '#0b0e0d' if mode == 'dark' else '#f3f5f2' }}">{% endif %}
 <title>{% block title %}Dealfinder{% endblock %}</title>
-<link rel="stylesheet" href="/static/base.css?v=27"><link rel="stylesheet" href="/static/theme.css?v=22"></head><body>
+<link rel="stylesheet" href="/static/base.css?v=29"><link rel="stylesheet" href="/static/theme.css?v=22"></head><body>
 {% include "_icons.html" %}
 <header class="top"><a class="logo" href="/"><span class="mark"></span>Dealfinder</a>
 <nav class="topnav">{% for path, name in [('/deals','Deals'),('/popular','Popular'),('/categories','Categories'),('/mine','My lists'),('/search','Search')] %}
 <a href="{{ path }}" class="{{ 'on' if request.url.path.startswith(path) or (path == '/categories' and request.url.path.startswith('/c/')) }}">{{ name }}{% if path == '/mine' and watch_count %}<b class="dot">{{ watch_count }}</b>{% endif %}</a>{% endfor %}</nav>
-<button type="button" class="busy{{ ' indet' if refreshing and progress_pct is none }}" id="busy" aria-label="Updating"{{ '' if refreshing else ' hidden' }}><svg viewBox="0 0 20 20"><circle class="trk" cx="10" cy="10" r="8"/><circle class="arc" cx="10" cy="10" r="8" pathLength="100" style="stroke-dashoffset:{{ (100 - (progress_pct or 0) * 100)|round(1) }}"/></svg>{{ icon('check') }}<b>{{ ((progress_pct * 100)|round|int ~ '%') if progress_pct is not none }}</b><span class="tip"><span class="tt">{{ progress or 'Updating' }}</span><small class="eta"></small></span></button>
+<button type="button" class="busy{{ ' indet' if refreshing and progress_pct is none }}" id="busy" aria-label="Updating"{{ '' if refreshing else ' hidden' }}><svg viewBox="0 0 20 20"><circle class="trk" cx="10" cy="10" r="8"/><circle class="arc" cx="10" cy="10" r="8" pathLength="100" style="stroke-dashoffset:{{ (100 - (progress_pct or 0) * 100)|round(1) }}"/></svg>{{ icon('check') }}<b>{{ ((progress_pct * 100)|round|int ~ '%') if progress_pct is not none }}</b></button><span class="tip busytip"><span class="tt">{{ progress or 'Updating' }}</span><small class="eta"></small></span>
 <a class="gear {{ 'on' if request.url.path.startswith('/settings') }}" href="/settings" aria-label="Settings">{{ icon('gear') }}</a>
 </header>
 <main>{% if msg %}<p class="toast">{{ msg }}</p>{% endif %}{% block body %}{% endblock %}</main>
 <nav class="tabbar">{% for path, ic, name in [('/','home','Today'),('/deals','tag','Deals'),('/categories','grid','Browse'),('/mine','star','Lists'),('/search','search','Search')] %}
 <a href="{{ path }}" class="{{ 'on' if (request.url.path == '/' if path == '/' else request.url.path.startswith(path) or (path == '/categories' and request.url.path.startswith('/c/'))) }}">{{ icon(ic) }}<span>{{ name }}</span>{% if path == '/mine' and watch_count %}<b class="dot">{{ watch_count }}</b>{% endif %}</a>{% endfor %}</nav>
-<script>(()=>{const b=document.getElementById('busy'),arc=b.querySelector('.arc'),num=b.querySelector('b'),tt=b.querySelector('.tt'),eta=b.querySelector('.eta');let on=!b.hidden,next;
+<script>(()=>{const b=document.getElementById('busy'),arc=b.querySelector('.arc'),num=b.querySelector('b'),tt=document.querySelector('.busytip .tt'),eta=document.querySelector('.busytip .eta');let on=!b.hidden,next;
 const left=s=>s<60?'Under a minute left':s<5400?'About '+Math.round(s/60)+' min left':'About '+(s/3600).toFixed(1).replace('.0','')+' h left';
 const set=s=>{if(s.running){on=true;b.hidden=false;b.classList.remove('done','out');tt.textContent=s.text||'Updating';eta.textContent=s.left!=null?left(s.left):'';b.classList.toggle('indet',s.pct==null);
 if(s.pct!=null){arc.style.strokeDashoffset=100-s.pct*100;num.textContent=Math.round(s.pct*100)+'%'}else num.textContent=''}

@@ -5,8 +5,8 @@
 <span class="dsub">{% if kind == 'buy' %}rarely this cheap{% elif kind == 'wait' %}likely cheaper soon{% elif kind == 'check' %}suspiciously cheap{% elif bw.on_sale %}routine sale{% elif sc >= 30 and bw.vs_sale < -0.02 %}sales are common{% else %}no reason to wait{% endif %}</span>
 {% if bw.history_days < 180 %}<span class="tag" title="Based on {{ bw.history_days }} days of price history">{{ bw.history_days }}d</span>{% endif %}</div>
 <div class="gauges">
-<div class="gauge" style="--v:{{ pc }}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="g-bg"/><circle cx="18" cy="18" r="15.9" class="g-fg" pathLength="100"/></svg><b>{{ pc }}%</b><small>cheaper in 30 d</small></div>
-<div class="gauge sale" style="--v:{{ sc }}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="g-bg"/><circle cx="18" cy="18" r="15.9" class="g-fg" pathLength="100"/></svg><b>{{ sc }}%</b><small>sale in 30 d</small></div>
+<div class="gauge" style="--v:{{ pc }}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="g-bg"/><circle cx="18" cy="18" r="15.9" class="g-fg" pathLength="100"/></svg><b>{{ pc }}%</b><small>cheaper in 30&nbsp;d</small></div>
+<div class="gauge sale" style="--v:{{ sc }}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="g-bg"/><circle cx="18" cy="18" r="15.9" class="g-fg" pathLength="100"/></svg><b>{{ sc }}%</b><small>sale in 30&nbsp;d</small></div>
 <div class="gauge num"><b>{{ bw.sales_per_year|round|int }}×</b><small>sales a year</small></div></div>
 {% if kind == 'wait' %}<p class="dnote">{{ icon('down','tiny') }} Waiting saved 6–7% on average in tests</p>{% endif %}
 {% if bw.seasonal and bw.seasonal >= 0.1 %}<p class="dnote">{{ icon('clock','tiny') }} Fell {{ (bw.seasonal * 100)|round|int }}% more this time last year</p>{% endif %}

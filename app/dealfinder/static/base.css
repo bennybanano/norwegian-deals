@@ -19,14 +19,14 @@ header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .topnav a:hover{color:var(--ink)}.topnav a.on{color:var(--ink);background:var(--surface-2)}
 .gear{color:var(--ink-2);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;transition:transform .4s,background .2s}.gear:hover{transform:rotate(60deg)}.gear.on{background:var(--surface-2);color:var(--ink)}.gear .ic{width:20px;height:20px}
 .dot{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--brand);color:var(--brand-ink);font-size:11px;font-weight:700}
-.busy{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 7px;margin-left:auto;border:0;border-radius:99px;background:var(--surface-2);color:var(--ink-2);font:600 12px/1 var(--font-body);font-variant-numeric:tabular-nums;position:relative;cursor:pointer;animation:pop .35s;transition:opacity .3s,transform .3s}
+.busy{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 7px;margin-left:auto;border:0;border-radius:99px;background:var(--surface-2);color:var(--ink-2);font:600 12px/1 var(--font-body);font-variant-numeric:tabular-nums;position:static;cursor:pointer;animation:pop .35s;transition:opacity .3s,transform .3s}
 .busy[hidden]{display:none}.busy b:empty{display:none}.busy.out{opacity:0;transform:scale(.8)}
 .busy svg{width:16px;height:16px;flex:none}.busy svg:not(.ic){transform:rotate(-90deg)}.busy circle{fill:none;stroke-width:2.6}
 .busy .trk{stroke:var(--line-strong)}.busy .arc{stroke:var(--green);stroke-dasharray:100;stroke-linecap:round;transition:stroke-dashoffset .8s}
 .busy.indet svg:not(.ic){animation:spin 1s linear infinite}.busy.indet .arc{stroke-dashoffset:72!important}
 .busy .ic{display:none;width:16px;height:16px;color:var(--green)}.busy.done svg:not(.ic){display:none}.busy.done .ic{display:block;animation:pop .3s}
-.busy .tip{position:absolute;top:calc(100% + 8px);right:0;white-space:nowrap;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-weight:500;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .2s,transform .2s}
-.busy.open .tip{opacity:1;transform:none}.busy .tip>*{display:block}.busy .eta{margin-top:3px;font-weight:600;opacity:.65}.busy .eta:empty{display:none}
+.busytip{position:absolute;top:calc(100% + 6px);right:16px;width:max-content;max-width:min(300px,calc(100vw - 32px));white-space:normal;line-height:1.35;text-align:left;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-weight:500;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .2s,transform .2s}
+.busy.open+.busytip{opacity:1;transform:none}.busy[hidden]+.busytip{display:none}.busytip>*{display:block}.busytip .eta{margin-top:3px;font-weight:600;opacity:.65}.busytip .eta:empty{display:none}
 .tabbar{display:none}
 main{max-width:1180px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 40px}
 
@@ -264,3 +264,9 @@ body.noscroll{overflow:hidden}
 @media (max-width:700px){.selbtn{padding:0;width:34px;height:34px;justify-content:center}.selbtn span{display:none}.selbtn .ic{width:17px;height:17px}.toolbar details.sheet{margin-left:0}.toolbar .selbtn{margin-left:auto}}
 /* dragging on the chart scrubs prices; it must never start a text selection or the iOS callout */
 .pchart,.chartpanel,.pc-wrap,.pc-nav,.pc-tip,.card .trend{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.pagehead{position:relative}.pagehead .legend{position:static;margin-left:auto}.pagehead .legendbody{right:0;width:min(330px,100%)}
+/* narrow-screen polish */
+.note{white-space:nowrap}.pc-stats b{white-space:nowrap}.price,.vprice,.oprice{white-space:nowrap}
+.toolbar{min-width:0}.toolbar .sortform{min-width:0;flex:0 1 auto}.sort{min-width:0}.sort select{min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.toolbar>*{flex-shrink:0}.toolbar>.sortform{flex-shrink:1}
+@media (max-width:380px){.pc-stats{grid-template-columns:repeat(2,1fr);row-gap:8px}.card .foot{padding-right:0;padding-bottom:30px}.toolbar .count{display:none!important}}
