@@ -1,0 +1,151 @@
+{"kind": "start", "panel": 32, "hours": 1.95, "t": "2026-11-30T12:33:23"}
+{"kind": "cycle_done", "cycle": 0, "secs": 128, "truth_errors": 0, "pending": 0, "t": "2026-11-30T12:35:31"}
+{"kind": "cycle_done", "cycle": 1, "secs": 127, "truth_errors": 0, "pending": 0, "t": "2026-11-30T13:05:30"}
+{"kind": "cycle_done", "cycle": 2, "secs": 131, "truth_errors": 0, "pending": 0, "t": "2026-11-30T13:35:34"}
+{"kind": "cycle_done", "cycle": 3, "secs": 132, "truth_errors": 0, "pending": 0, "t": "2026-11-30T14:05:35"}
+{"kind": "start", "panel": 46, "hours": 1.4, "t": "2026-11-30T14:33:25"}
+{"kind": "cycle_done", "cycle": 0, "secs": 195, "truth_errors": 0, "pending": 0, "t": "2026-11-30T14:36:40"}
+{"kind": "cycle_done", "cycle": 1, "secs": 190, "truth_errors": 0, "pending": 0, "t": "2026-11-30T15:06:35"}
+{"kind": "cycle_done", "cycle": 2, "secs": 191, "truth_errors": 0, "pending": 0, "t": "2026-11-30T15:36:36"}
+{"kind": "end", "cycles": 3, "t": "2026-11-30T16:03:25"}
+{"kind": "start", "panel": 46, "hours": 1.9, "t": "2026-11-30T16:03:49"}
+{"kind": "cycle_done", "cycle": 0, "secs": 195, "truth_errors": 0, "pending": 0, "t": "2026-11-30T16:07:04"}
+{"kind": "cycle_done", "cycle": 1, "secs": 190, "truth_errors": 0, "pending": 0, "t": "2026-11-30T16:36:59"}
+{"kind": "cycle_done", "cycle": 2, "secs": 193, "truth_errors": 0, "pending": 0, "t": "2026-11-30T17:07:02"}
+{"kind": "cycle_done", "cycle": 3, "secs": 190, "truth_errors": 0, "pending": 0, "t": "2026-11-30T17:36:59"}
+{"kind": "end", "cycles": 4, "t": "2026-11-30T18:03:49"}
+{"kind": "start", "panel": 46, "hours": 1.8, "t": "2026-11-30T18:04:00"}
+{"kind": "cycle_done", "cycle": 0, "secs": 191, "truth_errors": 0, "pending": 0, "t": "2026-11-30T18:07:11"}
+{"kind": "cycle_done", "cycle": 1, "secs": 188, "truth_errors": 0, "pending": 0, "t": "2026-11-30T18:37:08"}
+{"kind": "cycle_done", "cycle": 2, "secs": 187, "truth_errors": 0, "pending": 0, "t": "2026-11-30T19:07:07"}
+{"kind": "cycle_done", "cycle": 3, "secs": 191, "truth_errors": 0, "pending": 0, "t": "2026-11-30T19:37:11"}
+{"kind": "start", "panel": 46, "hours": 1.9, "t": "2026-11-30T20:04:10"}
+{"kind": "cycle_done", "cycle": 0, "secs": 188, "truth_errors": 0, "pending": 0, "t": "2026-11-30T20:07:17"}
+{"kind": "cycle_done", "cycle": 1, "secs": 186, "truth_errors": 0, "pending": 0, "t": "2026-11-30T20:37:16"}
+{"kind": "cycle_done", "cycle": 2, "secs": 190, "truth_errors": 0, "pending": 0, "t": "2026-11-30T21:07:20"}
+{"kind": "cycle_done", "cycle": 3, "secs": 186, "truth_errors": 0, "pending": 0, "t": "2026-11-30T21:37:16"}
+{"kind": "end", "cycles": 4, "t": "2026-11-30T21:58:10"}
+{"kind": "start", "panel": 46, "hours": 1.9, "t": "2026-11-30T21:58:17"}
+{"kind": "cycle_done", "cycle": 0, "secs": 194, "truth_errors": 0, "pending": 0, "t": "2026-11-30T22:01:30"}
+{"kind": "cycle_done", "cycle": 1, "secs": 191, "truth_errors": 0, "pending": 0, "t": "2026-11-30T22:31:28"}
+{"kind": "cycle_done", "cycle": 2, "secs": 189, "truth_errors": 0, "pending": 0, "t": "2026-11-30T23:01:26"}
+{"kind": "shop_change", "pid": "14969878", "shop": "Power", "old": 10990.0, "new": 12490.0, "avail": "InStock", "t": "2026-11-30T23:28:18"}
+{"kind": "reef_differs", "pid": "14969878", "shop": "Power", "truth": 12490.0, "reef": [10990], "http": 200, "pending_min": 0, "t": "2026-11-30T23:28:20"}
+{"kind": "shop_change", "pid": "12209665", "shop": "Power", "old": 1777.0, "new": 2490.0, "avail": "InStock", "t": "2026-11-30T23:28:22"}
+{"kind": "reef_differs", "pid": "12209665", "shop": "Power", "truth": 2490.0, "reef": [2190], "http": 200, "pending_min": 0, "t": "2026-11-30T23:28:23"}
+{"kind": "shop_change", "pid": "13508897", "shop": "Power", "old": 3690.0, "new": 5490.0, "avail": "InStock", "t": "2026-11-30T23:28:30"}
+{"kind": "reef_differs", "pid": "13508897", "shop": "Power", "truth": 5490.0, "reef": [3690], "http": 200, "pending_min": 0, "t": "2026-11-30T23:28:31"}
+{"kind": "shop_change", "pid": "15452449", "shop": "Power", "old": 5990.0, "new": 10990.0, "avail": "InStock", "t": "2026-11-30T23:28:41"}
+{"kind": "reef_differs", "pid": "15452449", "shop": "Power", "truth": 10990.0, "reef": [5990], "http": 200, "pending_min": 0, "t": "2026-11-30T23:28:42"}
+{"kind": "shop_change", "pid": "16373878", "shop": "Power", "old": 7490.0, "new": 15990.0, "avail": "OutOfStock", "t": "2026-11-30T23:28:45"}
+{"kind": "reef_differs", "pid": "16373878", "shop": "Power", "truth": 15990.0, "reef": [7490], "http": 200, "pending_min": 0, "t": "2026-11-30T23:28:46"}
+{"kind": "shop_change", "pid": "14841925", "shop": "Elkjøp", "old": 1090.0, "new": 1999.0, "avail": "InStock", "t": "2026-11-30T23:28:47"}
+{"kind": "reef_differs", "pid": "14841925", "shop": "Elkjøp", "truth": 1999.0, "reef": [1090], "http": 200, "pending_min": 0, "t": "2026-11-30T23:28:48"}
+{"kind": "shop_change", "pid": "14841925", "shop": "Elkjøp", "old": 1090.0, "new": 1999.0, "avail": "InStock", "t": "2026-11-30T23:28:52"}
+{"kind": "reef_differs", "pid": "14841925", "shop": "Elkjøp", "truth": 1999.0, "reef": [1090], "http": 200, "pending_min": 0, "t": "2026-11-30T23:28:53"}
+{"kind": "shop_change", "pid": "17058944", "shop": "Elkjøp", "old": 5890.0, "new": 6499.0, "avail": "InStock", "t": "2026-11-30T23:28:56"}
+{"kind": "reef_differs", "pid": "17058944", "shop": "Elkjøp", "truth": 6499.0, "reef": [5890], "http": 200, "pending_min": 0, "t": "2026-11-30T23:28:57"}
+{"kind": "shop_change", "pid": "13101596", "shop": "Elkjøp", "old": 5690.0, "new": 6495.0, "avail": "InStock", "t": "2026-11-30T23:29:00"}
+{"kind": "reef_differs", "pid": "13101596", "shop": "Elkjøp", "truth": 6495.0, "reef": [5690], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:01"}
+{"kind": "shop_change", "pid": "13101596", "shop": "Elkjøp", "old": 5690.0, "new": 6499.0, "avail": "SoldOut", "t": "2026-11-30T23:29:04"}
+{"kind": "reef_differs", "pid": "13101596", "shop": "Elkjøp", "truth": 6499.0, "reef": [5690], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:05"}
+{"kind": "shop_change", "pid": "4056108", "shop": "Elkjøp", "old": 5795.0, "new": 9999.0, "avail": "InStock", "t": "2026-11-30T23:29:08"}
+{"kind": "reef_differs", "pid": "4056108", "shop": "Elkjøp", "truth": 9999.0, "reef": [5795], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:09"}
+{"kind": "shop_change", "pid": "13291558", "shop": "Elkjøp", "old": 1999.0, "new": 2899.0, "avail": "InStock", "t": "2026-11-30T23:29:14"}
+{"kind": "reef_differs", "pid": "13291558", "shop": "Elkjøp", "truth": 2899.0, "reef": [1999], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:14"}
+{"kind": "shop_change", "pid": "13644351", "shop": "Elkjøp", "old": 799.0, "new": 1799.0, "avail": "InStock", "t": "2026-11-30T23:29:18"}
+{"kind": "reef_differs", "pid": "13644351", "shop": "Elkjøp", "truth": 1799.0, "reef": [799], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:19"}
+{"kind": "shop_change", "pid": "16631820", "shop": "Elkjøp", "old": 1990.0, "new": 3299.0, "avail": "InStock", "t": "2026-11-30T23:29:22"}
+{"kind": "reef_differs", "pid": "16631820", "shop": "Elkjøp", "truth": 3299.0, "reef": [1990], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:23"}
+{"kind": "shop_change", "pid": "16373878", "shop": "Elkjøp", "old": 7490.0, "new": 15990.0, "avail": "BackOrder", "t": "2026-11-30T23:29:31"}
+{"kind": "reef_differs", "pid": "16373878", "shop": "Elkjøp", "truth": 15990.0, "reef": [7490], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:32"}
+{"kind": "shop_change", "pid": "16549120", "shop": "Elkjøp", "old": 4995.0, "new": 11995.0, "avail": "InStock", "t": "2026-11-30T23:29:35"}
+{"kind": "reef_differs", "pid": "16549120", "shop": "Elkjøp", "truth": 11995.0, "reef": [4995], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:36"}
+{"kind": "shop_change", "pid": "14626855", "shop": "Elkjøp", "old": 4995.0, "new": 6995.0, "avail": "InStock", "t": "2026-11-30T23:29:44"}
+{"kind": "reef_differs", "pid": "14626855", "shop": "Elkjøp", "truth": 6995.0, "reef": [4995], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:45"}
+{"kind": "shop_change", "pid": "15111256", "shop": "Elkjøp", "old": 3795.0, "new": 6995.0, "avail": "InStock", "t": "2026-11-30T23:29:48"}
+{"kind": "reef_differs", "pid": "15111256", "shop": "Elkjøp", "truth": 6995.0, "reef": [3795], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:50"}
+{"kind": "shop_change", "pid": "17334492", "shop": "Elkjøp", "old": 5995.0, "new": 11995.0, "avail": "InStock", "t": "2026-11-30T23:29:52"}
+{"kind": "reef_differs", "pid": "17334492", "shop": "Elkjøp", "truth": 11995.0, "reef": [5995], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:54"}
+{"kind": "shop_change", "pid": "17128235", "shop": "Elkjøp", "old": 14490.0, "new": 15990.0, "avail": "InStock", "t": "2026-11-30T23:29:57"}
+{"kind": "reef_differs", "pid": "17128235", "shop": "Elkjøp", "truth": 15990.0, "reef": [14490], "http": 200, "pending_min": 0, "t": "2026-11-30T23:29:58"}
+{"kind": "shop_change", "pid": "13854649", "shop": "Elkjøp", "old": 9990.0, "new": 10990.0, "avail": "InStock", "t": "2026-11-30T23:30:10"}
+{"kind": "reef_differs", "pid": "13854649", "shop": "Elkjøp", "truth": 10990.0, "reef": [9990], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:11"}
+{"kind": "shop_change", "pid": "14969878", "shop": "Elkjøp", "old": 10990.0, "new": 12490.0, "avail": "InStock", "t": "2026-11-30T23:30:15"}
+{"kind": "reef_differs", "pid": "14969878", "shop": "Elkjøp", "truth": 12490.0, "reef": [10990], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:16"}
+{"kind": "shop_change", "pid": "15565009", "shop": "Elkjøp", "old": 990.0, "new": 2599.0, "avail": "InStock", "t": "2026-11-30T23:30:19"}
+{"kind": "reef_differs", "pid": "15565009", "shop": "Elkjøp", "truth": 2599.0, "reef": [990], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:20"}
+{"kind": "shop_change", "pid": "15126576", "shop": "Elkjøp", "old": 1745.0, "new": 3490.0, "avail": "InStock", "t": "2026-11-30T23:30:24"}
+{"kind": "reef_differs", "pid": "15126576", "shop": "Elkjøp", "truth": 3490.0, "reef": [1745], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:25"}
+{"kind": "shop_change", "pid": "16169312", "shop": "Elkjøp", "old": 3245.0, "new": 6490.0, "avail": "InStock", "t": "2026-11-30T23:30:28"}
+{"kind": "reef_differs", "pid": "16169312", "shop": "Elkjøp", "truth": 6490.0, "reef": [3245], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:29"}
+{"kind": "shop_change", "pid": "15936867", "shop": "Elkjøp", "old": 6745.0, "new": 13490.0, "avail": "InStock", "t": "2026-11-30T23:30:37"}
+{"kind": "reef_differs", "pid": "15936867", "shop": "Elkjøp", "truth": 13490.0, "reef": [6745], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:38"}
+{"kind": "shop_change", "pid": "15936856", "shop": "Elkjøp", "old": 12990.0, "new": 18990.0, "avail": "InStock", "t": "2026-11-30T23:30:41"}
+{"kind": "reef_differs", "pid": "15936856", "shop": "Elkjøp", "truth": 18990.0, "reef": [12990], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:43"}
+{"kind": "shop_change", "pid": "14498453", "shop": "Elkjøp", "old": 5490.0, "new": 5990.0, "avail": "BackOrder", "t": "2026-11-30T23:30:46"}
+{"kind": "reef_differs", "pid": "14498453", "shop": "Elkjøp", "truth": 5990.0, "reef": [5490], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:46"}
+{"kind": "shop_change", "pid": "14366711", "shop": "Elkjøp", "old": 1590.0, "new": 2290.0, "avail": "InStock", "t": "2026-11-30T23:30:50"}
+{"kind": "reef_differs", "pid": "14366711", "shop": "Elkjøp", "truth": 2290.0, "reef": [1590], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:51"}
+{"kind": "shop_change", "pid": "15795942", "shop": "Elkjøp", "old": 1890.0, "new": 3790.0, "avail": "BackOrder", "t": "2026-11-30T23:30:54"}
+{"kind": "reef_differs", "pid": "15795942", "shop": "Elkjøp", "truth": 3790.0, "reef": [1890], "http": 200, "pending_min": 0, "t": "2026-11-30T23:30:55"}
+{"kind": "shop_change", "pid": "14676767", "shop": "Elkjøp", "old": 4444.0, "new": 8990.0, "avail": "InStock", "t": "2026-11-30T23:30:59"}
+{"kind": "reef_differs", "pid": "14676767", "shop": "Elkjøp", "truth": 8990.0, "reef": [4444], "http": 200, "pending_min": 0, "t": "2026-11-30T23:31:00"}
+{"kind": "shop_change", "pid": "16029953", "shop": "Elkjøp", "old": 1290.0, "new": 1599.0, "avail": "InStock", "t": "2026-11-30T23:31:02"}
+{"kind": "reef_differs", "pid": "16029953", "shop": "Elkjøp", "truth": 1599.0, "reef": [1290], "http": 200, "pending_min": 0, "t": "2026-11-30T23:31:03"}
+{"kind": "shop_change", "pid": "14821331", "shop": "Elkjøp", "old": 899.0, "new": 1599.0, "avail": "InStock", "t": "2026-11-30T23:31:07"}
+{"kind": "reef_differs", "pid": "14821331", "shop": "Elkjøp", "truth": 1599.0, "reef": [899], "http": 200, "pending_min": 0, "t": "2026-11-30T23:31:07"}
+{"kind": "shop_change", "pid": "14383853", "shop": "Elkjøp", "old": 1095.0, "new": 2099.0, "avail": "InStock", "t": "2026-11-30T23:31:11"}
+{"kind": "reef_differs", "pid": "14383853", "shop": "Elkjøp", "truth": 2099.0, "reef": [1095], "http": 200, "pending_min": 0, "t": "2026-11-30T23:31:12"}
+{"kind": "shop_change", "pid": "18146581", "shop": "Elkjøp", "old": 3495.0, "new": 3995.0, "avail": "InStock", "t": "2026-11-30T23:31:15"}
+{"kind": "reef_differs", "pid": "18146581", "shop": "Elkjøp", "truth": 3995.0, "reef": [3495], "http": 200, "pending_min": 0, "t": "2026-11-30T23:31:16"}
+{"kind": "shop_change", "pid": "14644515", "shop": "Elkjøp", "old": 6795.0, "new": 12995.0, "avail": "InStock", "t": "2026-11-30T23:31:20"}
+{"kind": "reef_differs", "pid": "14644515", "shop": "Elkjøp", "truth": 12995.0, "reef": [6795], "http": 200, "pending_min": 0, "t": "2026-11-30T23:31:21"}
+{"kind": "shop_change", "pid": "22489672", "shop": "Elkjøp", "old": 5995.0, "new": 11995.0, "avail": "InStock", "t": "2026-11-30T23:31:24"}
+{"kind": "reef_differs", "pid": "22489672", "shop": "Elkjøp", "truth": 11995.0, "reef": [5995], "http": 200, "pending_min": 0, "t": "2026-11-30T23:31:25"}
+{"kind": "shop_change", "pid": "16592349", "shop": "Elkjøp", "old": 8795.0, "new": 10995.0, "avail": "InStock", "t": "2026-11-30T23:31:29"}
+{"kind": "reef_differs", "pid": "16592349", "shop": "Elkjøp", "truth": 10995.0, "reef": [8795], "http": 200, "pending_min": 0, "t": "2026-11-30T23:31:29"}
+{"kind": "cycle_done", "cycle": 3, "secs": 193, "truth_errors": 0, "pending": 38, "t": "2026-11-30T23:31:29"}
+{"kind": "end", "cycles": 4, "t": "2026-11-30T23:52:17"}
+{"kind": "lag_start", "hours": 1.9, "every_min": 20.0, "t": "2026-11-30T23:54:09"}
+{"kind": "lag_cycle", "secs": 191, "still_pending": 38, "t": "2026-11-30T23:57:21"}
+{"kind": "pj_caught_up", "pid": "14969878", "shop": "Power", "price": 12490.0, "old": 10990.0, "lag_min_after_detect": 46, "reef_agrees": true, "reef": [12490], "t": "2026-12-01T00:14:16"}
+{"kind": "pj_caught_up", "pid": "12209665", "shop": "Power", "price": 2490.0, "old": 1777.0, "lag_min_after_detect": 46, "reef_agrees": true, "reef": [2490], "t": "2026-12-01T00:14:22"}
+{"kind": "pj_caught_up", "pid": "13508897", "shop": "Power", "price": 5490.0, "old": 3690.0, "lag_min_after_detect": 46, "reef_agrees": false, "reef": [4990], "t": "2026-12-01T00:14:28"}
+{"kind": "pj_caught_up", "pid": "15452449", "shop": "Power", "price": 10990.0, "old": 5990.0, "lag_min_after_detect": 46, "reef_agrees": true, "reef": [10990], "t": "2026-12-01T00:14:33"}
+{"kind": "pj_caught_up", "pid": "16373878", "shop": "Power", "price": 15990.0, "old": 7490.0, "lag_min_after_detect": 46, "reef_agrees": true, "reef": [15990], "t": "2026-12-01T00:14:39"}
+{"kind": "pj_caught_up", "pid": "16029953", "shop": "Elkjøp", "price": 1599.0, "old": 1290.0, "lag_min_after_detect": 46, "reef_agrees": true, "reef": [1599], "t": "2026-12-01T00:16:53"}
+{"kind": "pj_caught_up", "pid": "18146581", "shop": "Elkjøp", "price": 3995.0, "old": 3495.0, "lag_min_after_detect": 46, "reef_agrees": true, "reef": [3995], "t": "2026-12-01T00:17:09"}
+{"kind": "pj_caught_up", "pid": "16592349", "shop": "Elkjøp", "price": 10995.0, "old": 8795.0, "lag_min_after_detect": 46, "reef_agrees": true, "reef": [10995], "t": "2026-12-01T00:17:24"}
+{"kind": "lag_cycle", "secs": 194, "still_pending": 30, "t": "2026-12-01T00:17:24"}
+{"kind": "pj_caught_up", "pid": "14841925", "shop": "Elkjøp", "price": 1999.0, "old": 1090.0, "lag_min_after_detect": 65, "reef_agrees": true, "reef": [1999], "t": "2026-12-01T00:34:16"}
+{"kind": "pj_caught_up", "pid": "14841925", "shop": "Elkjøp", "price": 1999.0, "old": 1090.0, "lag_min_after_detect": 65, "reef_agrees": true, "reef": [1999], "t": "2026-12-01T00:34:22"}
+{"kind": "pj_caught_up", "pid": "17058944", "shop": "Elkjøp", "price": 6499.0, "old": 5890.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [6499], "t": "2026-12-01T00:34:28"}
+{"kind": "pj_caught_up", "pid": "13101596", "shop": "Elkjøp", "price": 6495.0, "old": 5690.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [6495], "t": "2026-12-01T00:34:34"}
+{"kind": "pj_caught_up", "pid": "4056108", "shop": "Elkjøp", "price": 9999.0, "old": 5795.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [9999], "t": "2026-12-01T00:34:44"}
+{"kind": "pj_caught_up", "pid": "13291558", "shop": "Elkjøp", "price": 2899.0, "old": 1999.0, "lag_min_after_detect": 66, "reef_agrees": false, "reef": [2299], "t": "2026-12-01T00:34:50"}
+{"kind": "pj_caught_up", "pid": "13644351", "shop": "Elkjøp", "price": 1799.0, "old": 799.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [1799], "t": "2026-12-01T00:34:56"}
+{"kind": "pj_caught_up", "pid": "16631820", "shop": "Elkjøp", "price": 3299.0, "old": 1990.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [3299], "t": "2026-12-01T00:35:02"}
+{"kind": "pj_caught_up", "pid": "16373878", "shop": "Elkjøp", "price": 15990.0, "old": 7490.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [15990], "t": "2026-12-01T00:35:08"}
+{"kind": "pj_caught_up", "pid": "16549120", "shop": "Elkjøp", "price": 11995.0, "old": 4995.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [11995], "t": "2026-12-01T00:35:16"}
+{"kind": "pj_caught_up", "pid": "14626855", "shop": "Elkjøp", "price": 6995.0, "old": 4995.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [6995], "t": "2026-12-01T00:35:22"}
+{"kind": "pj_caught_up", "pid": "15111256", "shop": "Elkjøp", "price": 6995.0, "old": 3795.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [6995], "t": "2026-12-01T00:35:27"}
+{"kind": "pj_caught_up", "pid": "17334492", "shop": "Elkjøp", "price": 11995.0, "old": 5995.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [11995], "t": "2026-12-01T00:35:33"}
+{"kind": "pj_caught_up", "pid": "17128235", "shop": "Elkjøp", "price": 15990.0, "old": 14490.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [15990], "t": "2026-12-01T00:35:39"}
+{"kind": "pj_caught_up", "pid": "13854649", "shop": "Elkjøp", "price": 10990.0, "old": 9990.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [10990], "t": "2026-12-01T00:35:46"}
+{"kind": "pj_caught_up", "pid": "14969878", "shop": "Elkjøp", "price": 12490.0, "old": 10990.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [12490], "t": "2026-12-01T00:35:53"}
+{"kind": "pj_caught_up", "pid": "15565009", "shop": "Elkjøp", "price": 2599.0, "old": 990.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [2599], "t": "2026-12-01T00:35:59"}
+{"kind": "pj_caught_up", "pid": "15126576", "shop": "Elkjøp", "price": 3490.0, "old": 1745.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [3490], "t": "2026-12-01T00:36:05"}
+{"kind": "pj_caught_up", "pid": "16169312", "shop": "Elkjøp", "price": 6490.0, "old": 3245.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [6490], "t": "2026-12-01T00:36:12"}
+{"kind": "pj_caught_up", "pid": "15936867", "shop": "Elkjøp", "price": 13490.0, "old": 6745.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [13490], "t": "2026-12-01T00:36:19"}
+{"kind": "pj_caught_up", "pid": "15936856", "shop": "Elkjøp", "price": 18990.0, "old": 12990.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [18990], "t": "2026-12-01T00:36:25"}
+{"kind": "pj_caught_up", "pid": "14498453", "shop": "Elkjøp", "price": 5990.0, "old": 5490.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [5990], "t": "2026-12-01T00:36:31"}
+{"kind": "pj_caught_up", "pid": "14366711", "shop": "Elkjøp", "price": 2290.0, "old": 1590.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [2290], "t": "2026-12-01T00:36:37"}
+{"kind": "pj_caught_up", "pid": "15795942", "shop": "Elkjøp", "price": 3790.0, "old": 1890.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [3790], "t": "2026-12-01T00:36:43"}
+{"kind": "pj_caught_up", "pid": "14676767", "shop": "Elkjøp", "price": 8990.0, "old": 4444.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [8990], "t": "2026-12-01T00:36:49"}
+{"kind": "pj_caught_up", "pid": "14821331", "shop": "Elkjøp", "price": 1599.0, "old": 899.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [1599], "t": "2026-12-01T00:36:55"}
+{"kind": "pj_caught_up", "pid": "14383853", "shop": "Elkjøp", "price": 2099.0, "old": 1095.0, "lag_min_after_detect": 66, "reef_agrees": false, "reef": [2079], "t": "2026-12-01T00:37:00"}
+{"kind": "pj_caught_up", "pid": "14644515", "shop": "Elkjøp", "price": 12995.0, "old": 6795.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [12995], "t": "2026-12-01T00:37:07"}
+{"kind": "pj_caught_up", "pid": "22489672", "shop": "Elkjøp", "price": 11995.0, "old": 5995.0, "lag_min_after_detect": 66, "reef_agrees": true, "reef": [11995], "t": "2026-12-01T00:37:13"}
+{"kind": "lag_cycle", "secs": 183, "still_pending": 1, "t": "2026-12-01T00:37:13"}
+{"kind": "lag_cycle", "secs": 5, "still_pending": 1, "t": "2026-12-01T00:54:14"}

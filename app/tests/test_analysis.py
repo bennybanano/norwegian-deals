@@ -1,0 +1,24 @@
+"""Logic checks on constructed price series (run: python -m pytest tests)."""
+import pandas as pd
+from dealfinder.analysis import assess, clean
+END = pd.Timestamp("2026-11-30"); IDX = pd.date_range(end=END, periods=730, freq="D")
+def ser(f): return pd.Series([f(i) for i in range(730)], index=IDX, dtype=float)
+
+def test_recurring_sale_is_not_a_great_deal():      # 6000 with sales at 3000 twice a year, now 4000
+    s = ser(lambda i: 3000 if (i % 180) in range(120, 141) else 6000); s.iloc[-5:] = 4000
+    assert assess(s).verdict not in ("EXCEPTIONAL", "GOOD")
+def test_first_real_cut_is_exceptional():           # flat 6000 for two years, now 4000
+    s = ser(lambda i: 6000); s.iloc[-3:] = 4000
+    assert assess(s).verdict == "EXCEPTIONAL"
+def test_fake_sale_after_hike_is_normal():          # hiked to 6500 for three weeks, "sale" back to 5000
+    s = ser(lambda i: 5000); s.iloc[-25:-4] = 6500; s.iloc[-4:] = 5000
+    assert assess(s).verdict == "NORMAL"
+def test_long_held_cut_is_new_regular_price():
+    s = ser(lambda i: 6000); s.iloc[-60:] = 4500
+    assert assess(s).verdict == "NORMAL"
+def test_seasonal_drop_downgrades():                # cheaper than ever, but last year it fell 40% the month after
+    s = ser(lambda i: 1000); s.iloc[365:396] = 600; s.iloc[-3:] = 900
+    a = assess(s); assert a.verdict not in ("EXCEPTIONAL", "GOOD") and any("seasonal" in r for r in a.reasons)
+def test_clean_drops_mismatched_offer_but_not_today():
+    s = ser(lambda i: 2500); s.iloc[400:420] = 299; s.iloc[-1] = 300
+    c, n = clean(s); assert n == 20 and c.iloc[410] == 2500 and c.iloc[-1] == 300

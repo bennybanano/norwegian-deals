@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Dealfinder{% endblock %}</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><nav><a class="brand" href="/deals">Dealfinder</a>
+<a href="/deals" class="{{ 'on' if request.url.path.startswith('/deals') }}">Deals</a>
+<a href="/popular" class="{{ 'on' if request.url.path.startswith('/popular') }}">Popular</a>
+<a href="/search" class="{{ 'on' if request.url.path.startswith('/search') }}">Search</a>
+<a href="/settings" class="{{ 'on' if request.url.path.startswith('/settings') }}">Settings</a></nav>
+<span class="credits" title="ReefAPI credits used">{{ credits_today }}/{{ cap_day }} today · {{ credits_month }}/{{ cap_month }} month{% if refreshing %} · refreshing…{% endif %}</span></header>
+<main>{% if not has_key %}<p class="warn">No REEFAPI_KEY set: showing stored data only.</p>{% endif %}
+{% if msg %}<p class="warn">{{ msg }}</p>{% endif %}{% block body %}{% endblock %}</main></body></html>

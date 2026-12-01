@@ -1,0 +1,151 @@
+====================================================================== 
+A. SYNTHETIC SCENARIOS (constructed, not real data)
+======================================================================
+
+### A1 Recurring-sale product: 6000 regular, 3-week sales at 3000 twice a year, now 4000
+  price 4,000 kr | verdict FAIR-SALE | score 91.8 | confidence high
+  baselines: shop-banner  +33% | vs-30d-low   +0% | prisjakt-like  +28%
+   - At or below this price on 13% of the last 365 days
+   - Typical price 6,000 kr; today is +33% vs typical
+   - Reached this level 3x before; last time 0 days ago
+   - Recurring sale level: likely to come around again
+
+### A2 Stable 6000 for 2 years, now 4000
+  price 4,000 kr | verdict GOOD | score 99.6 | confidence high
+  baselines: shop-banner  +33% | vs-30d-low   +0% | prisjakt-like  +31%
+   - At or below this price on 1% of the last 365 days
+   - Typical price 6,000 kr; today is +33% vs typical
+   - Reached this level 1x before; last time 0 days ago
+   - Record low 4,000 kr lasted only 2 day(s), treated as an outlier
+
+### A3a Depreciating product, today on trend line
+  price 5,011 kr | verdict NORMAL | score 75.7 | confidence high
+  baselines: shop-banner   +2% | vs-30d-low  -11% | prisjakt-like   -3%
+   - At or below this price on 10% of the last 365 days
+   - Typical price 5,675 kr; today is +0% vs trend-adjusted typical
+   - Price drifting -7% per 90 days (lifecycle), judged against trend
+   - Reached this level 3x before; last time 0 days ago
+
+### A3b Depreciating product, today 15% below trend
+  price 4,259 kr | verdict GOOD | score 92.8 | confidence high
+  baselines: shop-banner  +17% | vs-30d-low   +0% | prisjakt-like  +12%
+   - At or below this price on 0% of the last 365 days
+   - Typical price 5,675 kr; today is +15% vs trend-adjusted typical
+   - Price drifting -7% per 90 days (lifecycle), judged against trend
+   - Reached this level 1x before; last time 0 days ago
+   - Record low 4,259 kr lasted only 1 day(s), treated as an outlier
+
+### A4 Stable 5000 with a one-day 2500 pricing error, now 4300
+  price 4,300 kr | verdict GOOD | score 92.1 | confidence high
+  baselines: shop-banner  +14% | vs-30d-low   +0% | prisjakt-like  +13%
+   - At or below this price on 0% of the last 365 days
+   - Typical price 5,000 kr; today is +14% vs typical
+   - Reached this level 1x before; last time 0 days ago
+   - Record low 4,300 kr lasted only 1 day(s), treated as an outlier
+
+### A5 Hiked to 6500 three weeks before 'sale' back to normal 5000
+  price 5,000 kr | verdict NORMAL | score 21.2 | confidence high
+  baselines: shop-banner  +23% | vs-30d-low   +0% | prisjakt-like  +18%
+   - At or below this price on 94% of the last 365 days
+   - Typical price 5,000 kr; today is +0% vs typical
+   - Reached this level 2x before; last time 0 days ago
+
+======================================================================
+B. REAL - EXPLORATORY SET (used to develop the method)
+  Data: prisjakt.no lowest market price, ~90 days to 2026-11-30
+======================================================================
+
+### Apple AirPods Pro 3 Trådløst In-ear ANC Hodetelefoner [15415649]
+  price 2,387 kr | verdict NORMAL | score 68.7 | confidence medium
+  baselines: shop-banner   +6% | vs-30d-low   +0% | prisjakt-like   +2%
+   - At or below this price on 26% of the last 90 days
+   - Typical price 2,487 kr; today is +4% vs typical
+   - Reached this level 5x before; last time 0 days ago
+
+### Sony WH-1000XM5 trådløs over-ear hodetelefoner [6219512]
+  price 2,490 kr | verdict NORMAL | score 81.6 | confidence medium
+  baselines: shop-banner  +13% | vs-30d-low   -4% | prisjakt-like   +6%
+   - At or below this price on 4% of the last 90 days
+   - Typical price 2,564 kr; today is +3% vs typical
+   - Reached this level 4x before; last time 5 days ago
+
+### Sony PlayStation DualSense (PS5) [5334714]
+  price 589 kr | verdict NORMAL | score 68.2 | confidence medium
+  baselines: shop-banner  +10% | vs-30d-low   -1% | prisjakt-like   +1%
+   - At or below this price on 24% of the last 90 days
+   - Typical price 683 kr; today is +2% vs trend-adjusted typical
+   - Price drifting -21% per 90 days (lifecycle), judged against trend
+   - Reached this level 2x before; last time 0 days ago
+
+### Garmin Forerunner 265 [8200163]
+  price 2,990 kr | verdict FAIR-SALE | score 89.6 | confidence medium
+  baselines: shop-banner  +22% | vs-30d-low   +0% | prisjakt-like  +14%
+   - At or below this price on 11% of the last 90 days
+   - Typical price 3,762 kr; today is +21% vs typical
+   - Reached this level 1x before; last time 0 days ago
+
+### Dyson V12 Detect Slim Absolute Trådløs [5877820]
+  price 4,299 kr | verdict FAIR-SALE | score 91.3 | confidence medium
+  baselines: shop-banner  +43% | vs-30d-low   -5% | prisjakt-like  +24%
+   - At or below this price on 13% of the last 90 days
+   - Typical price 7,353 kr; today is +40% vs trend-adjusted typical
+   - Price drifting -5% per 90 days (lifecycle), judged against trend
+   - Reached this level 1x before; last time 0 days ago
+
+### Nintendo Switch 2 [13101596]
+  price 5,669 kr | verdict NORMAL | score 61.7 | confidence medium
+  baselines: shop-banner   +5% | vs-30d-low  -14% | prisjakt-like   -1%
+   - At or below this price on 33% of the last 90 days
+   - Typical price 5,886 kr; today is +1% vs trend-adjusted typical
+   - Price drifting -4% per 90 days (lifecycle), judged against trend
+   - Reached this level 5x before; last time 0 days ago
+
+### Apple iPhone 17 256GB [14969878]
+  price 9,490 kr | verdict FAIR-SALE | score 72.0 | confidence medium
+  baselines: shop-banner  +15% | vs-30d-low   +0% | prisjakt-like   +3%
+   - At or below this price on 22% of the last 90 days
+   - Typical price 10,790 kr; today is +6% vs trend-adjusted typical
+   - Price drifting -16% per 90 days (lifecycle), judged against trend
+   - Reached this level 2x before; last time 0 days ago
+
+### Garmin Vivoactive 5 [12209665]
+  price 1,777 kr | verdict FAIR-SALE | score 83.1 | confidence medium
+  baselines: shop-banner  +15% | vs-30d-low   +0% | prisjakt-like  +11%
+   - At or below this price on 14% of the last 90 days
+   - Typical price 2,072 kr; today is +14% vs typical
+   - Reached this level 2x before; last time 0 days ago
+
+### Philips Series 3000 NA352/00 Dual Basket [13151257]
+  price 990 kr | verdict FAIR-SALE | score 86.3 | confidence medium
+  baselines: shop-banner  +35% | vs-30d-low   +0% | prisjakt-like  +12%
+   - At or below this price on 21% of the last 90 days
+   - Typical price 1,499 kr; today is +34% vs typical
+   - Reached this level 1x before; last time 0 days ago
+
+### Bose QuietComfort Ultra (2nd Gen) hodetelefoner trådløs over-ear [15417587]
+  price 3,490 kr | verdict NORMAL | score 71.3 | confidence medium
+  baselines: shop-banner   +6% | vs-30d-low   -1% | prisjakt-like   +1%
+   - At or below this price on 20% of the last 90 days
+   - Typical price 3,720 kr; today is +3% vs trend-adjusted typical
+   - Price drifting -5% per 90 days (lifecycle), judged against trend
+   - Reached this level 1x before; last time 0 days ago
+
+### Sony WH-1000XM6 [13508897]
+  price 3,690 kr | verdict FAIR-SALE | score 75.1 | confidence medium
+  baselines: shop-banner  +16% | vs-30d-low   +0% | prisjakt-like   +4%
+   - At or below this price on 20% of the last 90 days
+   - Typical price 4,294 kr; today is +8% vs trend-adjusted typical
+   - Price drifting -11% per 90 days (lifecycle), judged against trend
+   - Reached this level 2x before; last time 0 days ago
+
+### Samsung S90H 65" 4K Ultra HD OLED Smart TV (2026) - TQ65S90HAEXXC [16030853]
+  price 16,990 kr | verdict FAIR-SALE | score 89.9 | confidence medium
+  baselines: shop-banner  +26% | vs-30d-low   +0% | prisjakt-like  +14%
+   - At or below this price on 16% of the last 90 days
+   - Typical price 22,990 kr; today is +26% vs typical
+   - Reached this level 1x before; last time 0 days ago
+
+======================================================================
+C. REAL - EVALUATION SET (held out, assessed once)
+  Data: prisjakt.no lowest market price, ~90 days to 2026-11-30
+======================================================================

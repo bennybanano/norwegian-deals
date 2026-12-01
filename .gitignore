@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.sqlite*
+*.tar.gz
+src/
+reef/

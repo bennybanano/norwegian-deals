@@ -1,0 +1,44 @@
+"""SQLite storage. One file in DATA_DIR; safe to back up while running (WAL)."""
+import sqlite3, json, os, threading
+from . import config
+_local = threading.local()
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY, name TEXT, tracked INTEGER DEFAULT 1, last_refresh TEXT);
+CREATE TABLE IF NOT EXISTS products(
+  id INTEGER PRIMARY KEY, name TEXT, brand TEXT, category_id INTEGER, image TEXT, url TEXT,
+  rank_in_category INTEGER, rating REAL, rating_count INTEGER, offer_count INTEGER, lowest_price REAL,
+  last_seen TEXT, history_fetched_at TEXT, history_starts TEXT, tracked INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS points(
+  product_id INTEGER, date TEXT, price REAL, shop TEXT, member INTEGER DEFAULT 0, source TEXT,
+  PRIMARY KEY(product_id, date, shop, price));
+CREATE INDEX IF NOT EXISTS points_pid ON points(product_id, date);
+CREATE TABLE IF NOT EXISTS assessments(
+  product_id INTEGER PRIMARY KEY, computed_at TEXT, price REAL, verdict TEXT, score REAL, confidence TEXT,
+  vs_ref REAL, typical REAL, saving REAL, days INTEGER, member INTEGER, reasons TEXT, metrics TEXT);
+CREATE TABLE IF NOT EXISTS credits(day TEXT PRIMARY KEY, used INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS calls(t TEXT, action TEXT, params TEXT, status INTEGER, credits INTEGER, secs REAL);
+CREATE TABLE IF NOT EXISTS offers_cache(product_id INTEGER PRIMARY KEY, fetched_at TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS runs(started TEXT, finished TEXT, summary TEXT);
+"""
+def conn():
+    c = getattr(_local, "c", None)
+    if c is None:
+        os.makedirs(config.DATA_DIR, exist_ok=True)
+        c = sqlite3.connect(config.DB_PATH, timeout=30, check_same_thread=False)
+        c.row_factory = sqlite3.Row
+        c.execute("PRAGMA journal_mode=WAL"); c.execute("PRAGMA foreign_keys=ON")
+        _local.c = c
+    return c
+def init():
+    c = conn(); c.executescript(SCHEMA)
+    if not c.execute("SELECT 1 FROM categories LIMIT 1").fetchone():
+        c.executemany("INSERT INTO categories(id, name) VALUES(?, ?)", config.DEFAULT_CATEGORIES.items())
+    if get_setting("excluded_shops") is None:
+        set_setting("excluded_shops", config.DEFAULT_EXCLUDED_SHOPS)
+    c.commit()
+def get_setting(key, default=None):
+    r = conn().execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    return json.loads(r["value"]) if r else default
+def set_setting(key, value):
+    conn().execute("INSERT OR REPLACE INTO settings VALUES(?, ?)", (key, json.dumps(value, ensure_ascii=False))); conn().commit()

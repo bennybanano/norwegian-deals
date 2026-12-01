@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Settings · Dealfinder{% endblock %}{% block body %}
+<h1>Settings</h1>
+<section><h2>Data</h2><p>{{ stats.products }} products · {{ stats.points }} price points · {{ stats.waiting }} waiting for history.
+Nightly refresh uses about {{ est_nightly }} credits ({{ pages }} page(s) per tracked category) plus 2 per new product.</p>
+<form method="post" action="/settings/refresh"><button {{ 'disabled' if refreshing }}>Run refresh now</button></form>
+{% if runs %}<table class="list small"><thead><tr><th>Started (UTC)</th><th>Categories</th><th>Seen</th><th>New histories</th><th>Issues</th></tr></thead><tbody>{% for r in runs %}<tr><td>{{ r.started[:16].replace('T',' ') }}</td><td>{{ r.summary.categories }}</td><td>{{ r.summary.products_seen }}</td><td>{{ r.summary.backfilled }}</td><td>{{ r.summary.errors|join('; ') }}</td></tr>{% endfor %}</tbody></table>{% endif %}</section>
+<section><h2>Categories</h2><form class="filters" method="post" action="/settings/categories/add"><input name="text" placeholder="prisjakt.no/c/... link or category number" required><button>Add</button></form>
+<table class="list small"><tbody>{% for c in cats %}<tr class="{{ '' if c.tracked else 'dim' }}"><td>{{ c.name or c.id }}</td><td class="n">{{ c.n }} products</td><td class="meta">{{ (c.last_refresh or 'never')[:16].replace('T',' ') }}</td><td><form method="post" action="/settings/categories/{{ c.id }}/toggle"><button class="ghost">{{ 'Stop tracking' if c.tracked else 'Track' }}</button></form></td></tr>{% endfor %}</tbody></table></section>
+<section><h2>Excluded shops</h2><p class="meta">Prices from these shops are ignored in history and scoring. Mobile operators are in by default because their prices need a subscription. Add marketplace sellers here if you don't buy from them.</p>
+<form method="post" action="/settings/shops"><textarea name="text" rows="3">{{ shops }}</textarea><button>Save and re-score</button></form></section>
+<section><h2>Credits</h2><table class="list small"><tbody>{% for d in days %}<tr><td>{{ d.day }}</td><td class="n">{{ d.used }}</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

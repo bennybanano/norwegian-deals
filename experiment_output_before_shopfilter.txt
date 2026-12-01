@@ -1,0 +1,303 @@
+====================================================================== 
+A. SYNTHETIC SCENARIOS (constructed, not real data)
+======================================================================
+
+### A1 Recurring-sale product: 6000 regular, 3-week sales at 3000 twice a year, now 4000
+  price 4,000 kr | verdict FAIR-SALE | score 93.0 | confidence high
+  baselines: shop-banner  +33% | vs-30d-low   +0% | prisjakt-like  +28%
+   - At or below this price on 12% of the 361 days before this sale
+   - Current price has held for 4 day(s)
+   - Typical price 6,000 kr; today is +33% vs typical
+   - Reached this level 2x before; last time 44 days ago
+
+### A2 Stable 6000 for 2 years, now 4000
+  price 4,000 kr | verdict EXCEPTIONAL | score 100.0 | confidence high
+  baselines: shop-banner  +33% | vs-30d-low   +0% | prisjakt-like  +31%
+   - Cheapest in the 363 days before this sale
+   - Current price has held for 2 day(s)
+   - Typical price 6,000 kr; today is +33% vs typical
+
+### A3a Depreciating product, today on trend line
+  price 5,011 kr | verdict NORMAL | score 66.8 | confidence high
+  baselines: shop-banner   +2% | vs-30d-low  -11% | prisjakt-like   -3%
+   - At or below this price on 4% of the 341 days before this sale
+   - Current price has held for 24 day(s)
+   - Typical price 5,724 kr; today is +2% vs trend-adjusted typical
+   - Price drifting -6% per 90 days (lifecycle), judged against trend
+   - Reached this level 2x before; last time 38 days ago
+
+### A3b Depreciating product, today 15% below trend
+  price 4,259 kr | verdict EXCEPTIONAL | score 86.8 | confidence high
+  baselines: shop-banner  +17% | vs-30d-low   +0% | prisjakt-like  +12%
+   - Cheapest in the 364 days before this sale
+   - Current price has held for 1 day(s)
+   - Typical price 5,677 kr; today is +15% vs trend-adjusted typical
+   - Price drifting -6% per 90 days (lifecycle), judged against trend
+
+### A4 Stable 5000 with a one-day 2500 pricing error, now 4300
+  price 4,300 kr | verdict EXCEPTIONAL | score 85.3 | confidence high
+  baselines: shop-banner  +14% | vs-30d-low   +0% | prisjakt-like  +13%
+   - Cheapest in the 364 days before this sale
+   - Current price has held for 1 day(s)
+   - Typical price 5,000 kr; today is +14% vs typical
+
+### A5 Hiked to 6500 three weeks before 'sale' back to normal 5000
+  price 5,000 kr | verdict NORMAL | score 10.1 | confidence high
+  baselines: shop-banner  +23% | vs-30d-low   +0% | prisjakt-like  +18%
+   - At or below this price on 94% of the 362 days before this sale
+   - Current price has held for 3 day(s)
+   - Typical price 5,000 kr; today is +0% vs typical
+   - Reached this level 1x before; last time 21 days ago
+
+======================================================================
+B. REAL - EXPLORATORY SET (used to develop the method)
+  Data: prisjakt.no lowest market price, ~90 days to 2026-11-30
+======================================================================
+
+### Apple AirPods Pro 3 Trådløst In-ear ANC Hodetelefoner [15415649]
+  price 2,387 kr | verdict NORMAL | score 61.1 | confidence low
+  baselines: shop-banner   +6% | vs-30d-low   +0% | prisjakt-like   +2%
+   - At or below this price on 18% of the 82 days before this sale
+   - Current price has held for 8 day(s)
+   - Typical price 2,487 kr; today is +4% vs typical
+   - Reached this level 4x before; last time 2 days ago
+
+### Sony WH-1000XM5 trådløs over-ear hodetelefoner [6219512]
+  price 2,490 kr | verdict NORMAL | score 67.8 | confidence low
+  baselines: shop-banner  +13% | vs-30d-low   -4% | prisjakt-like   +6%
+   - At or below this price on 4% of the 90 days before this sale
+   - Typical price 2,564 kr; today is +3% vs typical
+   - Reached this level 4x before; last time 5 days ago
+
+### Sony PlayStation DualSense (PS5) [5334714]
+  price 589 kr | verdict FAIR-SALE | score 71.3 | confidence low
+  baselines: shop-banner  +10% | vs-30d-low   -1% | prisjakt-like   +1%
+   - At or below this price on 11% of the 76 days before this sale
+   - Current price has held for 14 day(s)
+   - Typical price 683 kr; today is +8% vs trend-adjusted typical
+   - Price drifting -15% per 90 days (lifecycle), judged against trend
+   - Reached this level 1x before; last time 49 days ago
+
+### Garmin Forerunner 265 [8200163]
+  price 2,990 kr | verdict EXCEPTIONAL | score 94.8 | confidence low
+  baselines: shop-banner  +22% | vs-30d-low   +0% | prisjakt-like  +14%
+   - Cheapest in the 80 days before this sale
+   - Current price has held for 10 day(s)
+   - Typical price 3,790 kr; today is +21% vs typical
+   - History covers only 80 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Dyson V12 Detect Slim Absolute Trådløs [5877820]
+  price 4,299 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +43% | vs-30d-low   -5% | prisjakt-like  +24%
+   - Cheapest in the 78 days before this sale
+   - Current price has held for 12 day(s)
+   - Typical price 7,497 kr; today is +43% vs typical
+   - History covers only 78 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Nintendo Switch 2 [13101596]
+  price 5,669 kr | verdict NORMAL | score 59.8 | confidence low
+  baselines: shop-banner   +5% | vs-30d-low  -14% | prisjakt-like   -1%
+   - At or below this price on 21% of the 76 days before this sale
+   - Current price has held for 14 day(s)
+   - Typical price 5,926 kr; today is +4% vs typical
+   - Reached this level 4x before; last time 10 days ago
+
+### Apple iPhone 17 256GB [14969878]
+  price 9,490 kr | verdict GOOD | score 81.2 | confidence low
+  baselines: shop-banner  +15% | vs-30d-low   +0% | prisjakt-like   +3%
+   - At or below this price on 1% of the 71 days before this sale
+   - Current price has held for 19 day(s)
+   - Typical price 10,984 kr; today is +12% vs trend-adjusted typical
+   - Price drifting -9% per 90 days (lifecycle), judged against trend
+   - Reached this level 1x before; last time 27 days ago
+   - Record low 9,192 kr lasted only 1 day(s), treated as an outlier
+
+### Garmin Vivoactive 5 [12209665]
+  price 1,777 kr | verdict GOOD | score 83.4 | confidence low
+  baselines: shop-banner  +15% | vs-30d-low   +0% | prisjakt-like  +11%
+   - At or below this price on 4% of the 80 days before this sale
+   - Current price has held for 10 day(s)
+   - Typical price 2,072 kr; today is +14% vs typical
+   - Reached this level 1x before; last time 42 days ago
+
+### Philips Series 3000 NA352/00 Dual Basket [13151257]
+  price 990 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +35% | vs-30d-low   +0% | prisjakt-like  +12%
+   - Cheapest in the 71 days before this sale
+   - Current price has held for 19 day(s)
+   - Typical price 1,499 kr; today is +34% vs typical
+   - History covers only 71 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Bose QuietComfort Ultra (2nd Gen) hodetelefoner trådløs over-ear [15417587]
+  price 3,490 kr | verdict FAIR-SALE | score 75.1 | confidence low
+  baselines: shop-banner   +6% | vs-30d-low   -1% | prisjakt-like   +1%
+   - Cheapest in the 72 days before this sale
+   - Current price has held for 18 day(s)
+   - Typical price 3,724 kr; today is +6% vs typical
+   - History covers only 72 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Sony WH-1000XM6 [13508897]
+  price 3,690 kr | verdict GOOD | score 83.1 | confidence low
+  baselines: shop-banner  +16% | vs-30d-low   +0% | prisjakt-like   +4%
+   - At or below this price on 1% of the 73 days before this sale
+   - Current price has held for 17 day(s)
+   - Typical price 4,295 kr; today is +13% vs trend-adjusted typical
+   - Price drifting -5% per 90 days (lifecycle), judged against trend
+   - Reached this level 1x before; last time 3 days ago
+
+### Samsung S90H 65" 4K Ultra HD OLED Smart TV (2026) - TQ65S90HAEXXC [16030853]
+  price 16,990 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +26% | vs-30d-low   +0% | prisjakt-like  +14%
+   - Cheapest in the 76 days before this sale
+   - Current price has held for 14 day(s)
+   - Typical price 22,990 kr; today is +26% vs typical
+   - History covers only 76 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+======================================================================
+C. REAL - EVALUATION SET (held out, assessed once)
+  Data: prisjakt.no lowest market price, ~90 days to 2026-11-30
+======================================================================
+
+### Apple AirPods 4 aktiv støyreduksjon trådløst in-ear ørepropper [13854647]
+  price 1,549 kr | verdict NORMAL | score 57.8 | confidence low
+  baselines: shop-banner  +11% | vs-30d-low   -7% | prisjakt-like   -4%
+   - At or below this price on 12% of the 84 days before this sale
+   - Current price has held for 6 day(s)
+   - Typical price 1,590 kr; today is -1% vs trend-adjusted typical
+   - Price drifting -11% per 90 days (lifecycle), judged against trend
+   - Reached this level 2x before; last time 1 days ago
+
+### Samsung Galaxy Buds 4 Pro [16125618]
+  price 1,882 kr | verdict NORMAL | score 57.8 | confidence low
+  baselines: shop-banner   +8% | vs-30d-low   -2% | prisjakt-like   +4%
+   - At or below this price on 23% of the 83 days before this sale
+   - Current price has held for 7 day(s)
+   - Typical price 1,953 kr; today is +4% vs typical
+   - Reached this level 3x before; last time 1 days ago
+
+### Samsung Galaxy S26 5G 12GB RAM 256GB [15936867]
+  price 6,745 kr | verdict EXCEPTIONAL | score 99.9 | confidence low
+  baselines: shop-banner  +26% | vs-30d-low  -35% | prisjakt-like   +8%
+   - Cheapest in the 71 days before this sale
+   - Current price has held for 19 day(s)
+   - Typical price 8,724 kr; today is +25% vs trend-adjusted typical
+   - Price drifting +9% per 90 days (lifecycle), judged against trend
+   - History covers only 71 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Apple AirPods Max 2 [14639483]
+  price 5,440 kr | verdict FAIR-SALE | score 73.5 | confidence low
+  baselines: shop-banner   +7% | vs-30d-low   +0% | prisjakt-like   +2%
+   - At or below this price on 1% of the 76 days before this sale
+   - Current price has held for 14 day(s)
+   - Typical price 5,772 kr; today is +6% vs typical
+   - Reached this level 1x before; last time 27 days ago
+   - Record low 4,990 kr lasted only 1 day(s), treated as an outlier
+
+### Apple iPad 11" 128GB WiFi 2025 (Gen 11) [14498453]
+  price 5,440 kr | verdict NORMAL | score 24.1 | confidence low
+  baselines: shop-banner   +1% | vs-30d-low  -82% | prisjakt-like   -1%
+   - At or below this price on 76% of the 46 days before this sale
+   - Current price has held for 44 day(s)
+   - Typical price 5,411 kr; today is +2% vs trend-adjusted typical
+   - Price drifting +11% per 90 days (lifecycle), judged against trend
+   - Reached this level 3x before; last time 4 days ago
+
+### Samsung Galaxy Tab A11+ WiFi SM-X230 11" 128GB [15795942]
+  price 1,890 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +31% | vs-30d-low   +0% | prisjakt-like  +13%
+   - Cheapest in the 71 days before this sale
+   - Current price has held for 19 day(s)
+   - Typical price 2,647 kr; today is +31% vs trend-adjusted typical
+   - Price drifting +8% per 90 days (lifecycle), judged against trend
+   - History covers only 71 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Dreame X60 Ultra [16191919]
+  price 8,990 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +39% | vs-30d-low   -0% | prisjakt-like  +14%
+   - Cheapest in the 69 days before this sale
+   - Current price has held for 21 day(s)
+   - Typical price 11,942 kr; today is +28% vs trend-adjusted typical
+   - Price drifting +24% per 90 days (lifecycle), judged against trend
+   - History covers only 69 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Dreame X50 Ultra [15452449]
+  price 5,990 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +33% | vs-30d-low   +0% | prisjakt-like  +11%
+   - Cheapest in the 69 days before this sale
+   - Current price has held for 21 day(s)
+   - Typical price 8,895 kr; today is +33% vs typical
+   - History covers only 69 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Hoka Clifton 10 (Herre) [12270255]
+  price 999 kr | verdict EXCEPTIONAL | score 88.9 | confidence low
+  baselines: shop-banner  +17% | vs-30d-low   +0% | prisjakt-like  +12%
+   - Cheapest in the 79 days before this sale
+   - Current price has held for 11 day(s)
+   - Typical price 1,199 kr; today is +17% vs typical
+   - History covers only 79 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Logitech G522 Lightspeed trådløst gamingheadset [14678731]
+  price 1,133 kr | verdict EXCEPTIONAL | score 97.3 | confidence low
+  baselines: shop-banner  +22% | vs-30d-low  -13% | prisjakt-like   +2%
+   - Cheapest in the 69 days before this sale
+   - Current price has held for 21 day(s)
+   - Typical price 1,299 kr; today is +23% vs trend-adjusted typical
+   - Price drifting +22% per 90 days (lifecycle), judged against trend
+   - History covers only 69 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Anker Nano 545 30W PD A1259 10000mAh [13645912]
+  price 390 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +36% | vs-30d-low   +0% | prisjakt-like  +13%
+   - Cheapest in the 79 days before this sale
+   - Current price has held for 11 day(s)
+   - Typical price 586 kr; today is +31% vs trend-adjusted typical
+   - Price drifting -5% per 90 days (lifecycle), judged against trend
+   - History covers only 79 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Garmin Fēnix 8 Amoled Grå 47mm [14085744]
+  price 5,490 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +26% | vs-30d-low   +0% | prisjakt-like  +15%
+   - Cheapest in the 80 days before this sale
+   - Current price has held for 10 day(s)
+   - Typical price 7,790 kr; today is +26% vs trend-adjusted typical
+   - Price drifting -12% per 90 days (lifecycle), judged against trend
+   - History covers only 80 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Sage Appliances The Risotto Plus [1985788]
+  price 1,587 kr | verdict NORMAL | score 40 | confidence low
+  baselines: shop-banner   +1% | vs-30d-low  -22% | prisjakt-like   -8%
+   - Price has held at this level for 68 days: this is the regular price now, not a temporary sale
+
+### Wahoo KICKR CORE 2 (ZwiftCog) [15415758]
+  price 4,980 kr | verdict EXCEPTIONAL | score 96.2 | confidence low
+  baselines: shop-banner  +28% | vs-30d-low   +0% | prisjakt-like  +13%
+   - Cheapest in the 80 days before this sale
+   - Current price has held for 10 day(s)
+   - Typical price 6,397 kr; today is +22% vs typical
+   - History covers only 80 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+### Roborock Saros 20 Sonic [16373878]
+  price 7,490 kr | verdict EXCEPTIONAL | score 100.0 | confidence low
+  baselines: shop-banner  +44% | vs-30d-low   -0% | prisjakt-like  +11%
+   - Cheapest in the 69 days before this sale
+   - Current price has held for 21 day(s)
+   - Typical price 14,612 kr; today is +45% vs trend-adjusted typical
+   - Price drifting -23% per 90 days (lifecycle), judged against trend
+   - History covers only 69 days, so a yearly sale (e.g. last Black Friday) is invisible
+
+======================================================================
+D. BACKTEST: of the days each method flagged as a deal, how often was the price
+   beaten by >3% within the following 30 days? (lower = better advice)
+======================================================================
+
+  explore: 12 products, 564 product-days, base rate beaten = 81%
+   banner    flagged   38 days on  7 products | beaten afterwards: 26%
+   omnibus   flagged    8 days on  6 products | beaten afterwards: 38%
+   pjlike    flagged   46 days on  7 products | beaten afterwards: 50%
+   proposed  flagged   61 days on  8 products | beaten afterwards: 52%
+
+  eval: 15 products, 705 product-days, base rate beaten = 78%
+   banner    flagged  201 days on 13 products | beaten afterwards: 56%
+   omnibus   flagged   13 days on 12 products | beaten afterwards: 23%
+   pjlike    flagged  151 days on 14 products | beaten afterwards: 58%
+   proposed  flagged  103 days on 11 products | beaten afterwards: 19%

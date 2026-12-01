@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}{{ p.name }} · Dealfinder{% endblock %}{% block body %}
+<div class="phead">{% if p.image %}<img src="{{ p.image }}" alt="" onerror="this.remove()">{% endif %}<div><h1>{{ p.name }}</h1>
+<p class="meta">{{ p.cat or '' }}{% if p.rank_in_category %} · #{{ p.rank_in_category }} most popular{% endif %}{% if p.rating %} · rating {{ '%.1f'|format(p.rating) }} ({{ p.rating_count }}){% endif %}</p>
+<p><a href="{{ p.url }}" target="_blank" rel="noopener">Open on Prisjakt</a></p></div></div>
+{% if a %}<section class="verdict"><div><span class="v big {{ a.verdict }}">{{ LABEL[a.verdict] }}</span>
+<span class="price">{{ kr(a.price) }}</span><span class="meta">{{ a.confidence }} confidence · {{ a.days }} days of history</span></div>
+<ul class="reasons">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+<dl class="facts"><div><dt>Typical</dt><dd>{{ kr(m.typical) }}</dd></div><div><dt>Sale floor</dt><dd>{{ kr(m.floor10) }}</dd></div>
+<div><dt>Lowest ever</dt><dd>{{ kr(low) }}</dd></div><div><dt>History from</dt><dd>{{ hist_from }}</dd></div></dl></section>
+<figure>{{ svg|safe }}<figcaption>Lowest price across Norwegian shops, last 2 years{% if excluded %} (excluding {{ excluded|length }} operator/excluded shops){% endif %}</figcaption></figure>
+{% else %}<p class="warn">No usable price history yet.</p>{% endif %}
+<section><h2>Shops</h2>
+{% if offers is none %}<form method="post" action="/product/{{ p.id }}/offers"><button>Load current offers (1 credit)</button></form>
+{% else %}<p class="meta">Fetched {{ offers_at[:16].replace('T',' ') }} UTC. Prisjakt shows one offer per shop, usually its cheapest colour or size.</p>
+<table class="list"><thead><tr><th>Shop</th><th class="n">Price</th><th class="n">Incl. shipping</th><th>Stock</th><th></th></tr></thead><tbody>
+{% for o in offers if o.condition == 'new' %}<tr class="{{ 'dim' if o.shop.name in excluded }}"><td>{{ o.shop.name }}{% if o.shop.marketplace %} <span class="tag">marketplace</span>{% endif %}{% if o.membership_program %} <span class="tag">{{ o.membership_program }}</span>{% endif %}</td>
+<td class="n">{{ kr(o.price) }}</td><td class="n">{{ kr(o.price_incl_shipping) }}</td><td>{{ (o.stock_status or '').replace('_',' ') }}</td>
+<td>{% if o.outbound_url %}<a href="{{ o.outbound_url }}" target="_blank" rel="noopener">Go</a>{% endif %}</td></tr>{% endfor %}</tbody></table>
+<form method="post" action="/product/{{ p.id }}/offers"><button class="ghost">Reload (1 credit)</button></form>{% endif %}</section>
+<form method="post" action="/product/{{ p.id }}/history"><button class="ghost">Re-fetch full history (2 credits)</button></form>
+{% endblock %}
