@@ -11,7 +11,8 @@
 {% if a.member %}<p class="chips"><span class="chip c-warn">Member price: needs the shop's customer club (usually free)</span></p>{% endif %}{% endif %}
 <div class="actions"><form method="post" action="/product/{{ p.id }}/watch"><button class="{{ '' if p.watch else 'ghost' }}">{{ '★ Watching' if p.watch else '☆ Watch' }}</button></form>
 <a class="btn ghost" href="{{ p.url }}" target="_blank" rel="noopener">Open on Prisjakt ↗</a></div></div></section>
-{% if a %}<details class="why" open><summary>Why this verdict</summary><ul class="reasons">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></details>
+{% if a %}{% include "_bw.html" %}
+<details class="why"><summary>Why this verdict</summary><ul class="reasons">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></details>
 <figure>{{ svg|safe }}<figcaption><span class="key k-line"></span> cheapest shop each day <span class="key k-typ"></span> usual price <span class="key k-flr"></span> typical sale price ·
 {% if p.history_fetched_at %}full history from {{ (p.history_starts or '')[:10] }}{% else %}history since {{ hist_from }} (Prisjakt's 3 months + this app's own record){% endif %}</figcaption></figure>
 {% if has_key and not p.history_fetched_at %}<form method="post" action="/product/{{ p.id }}/history"><button class="ghost">Check against full multi-year history (2 prepaid credits)</button></form>{% endif %}

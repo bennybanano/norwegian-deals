@@ -11,6 +11,7 @@
 <label>At least % below usual price<input type="number" name="min_below" value="{{ f.min_below or '' }}" min="0" max="90" placeholder="e.g. 15"></label>
 <label>Price history at least<select name="confidence"><option value="">Any</option><option value="medium" {{ 'selected' if f.confidence=='medium' }}>●●○ 5 months</option><option value="high" {{ 'selected' if f.confidence=='high' }}>●●● 10 months</option></select></label>
 <label>Popularity<select name="top"><option value="0">Any</option>{% for n in [3,10,25,50] %}<option value="{{ n }}" {{ 'selected' if f.top==n }}>Top {{ n }} in its category</option>{% endfor %}</select></label>
+<label>Buy or wait<select name="advice"><option value="">Any</option><option value="BUY" {{ 'selected' if f.advice=='BUY' }}>⚡ Buy now only</option><option value="NOWAIT" {{ 'selected' if f.advice=='NOWAIT' }}>Hide ⏳ wait</option></select></label>
 <label class="check"><input type="hidden" name="in_stock" value="0"><input type="checkbox" name="in_stock" value="1" {{ 'checked' if f.in_stock }}> In stock only</label>
 <button>Apply</button> <a href="{{ request.url.path }}" class="reset">Reset</a></div></details>
 </form>

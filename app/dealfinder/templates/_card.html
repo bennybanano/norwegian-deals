@@ -7,6 +7,7 @@
 {% if r.typical and r.vs_ref and r.vs_ref >= 0.005 %}<div class="usual">usual price <s>{{ kr(r.typical) }}</s></div>{% elif r.typical %}<div class="usual">usual price {{ kr(r.typical) }}</div>{% endif %}
 <div class="foot"><span class="v {{ r.verdict }}" title="{{ HELP[r.verdict] }}">{{ ICON[r.verdict] }} {{ LABEL[r.verdict] }}</span>{{ spark(m.spark, m.typical)|safe }}</div>
 <div class="chips">
+{% if m.bw and m.bw.advice == 'WAIT' %}<span class="chip c-bad" title="Likely cheaper within weeks">⏳ Wait if you can</span>{% elif m.bw and m.bw.advice == 'BUY' %}<span class="chip c-good" title="Rarely this cheap">⚡ Buy now</span>{% endif %}
 {% if m.pct_cheaper_days == 0 and m.days %}<span class="chip c-good">⬇ Lowest in {{ m.days }} days</span>{% endif %}
 {% if m.episodes and m.pct_cheaper_days %}<span class="chip">↻ Been this low {{ m.episodes }}×</span>{% endif %}
 {% if m.drift_90 and m.drift_90 < -0.04 %}<span class="chip">↘ Falls ~{{ '%.0f'|format(-m.drift_90*100) }}% every 3 months</span>{% endif %}

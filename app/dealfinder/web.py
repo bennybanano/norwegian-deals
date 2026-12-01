@@ -54,7 +54,7 @@ SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest discount (
          "rating": ("Best rated", "COALESCE(p.rating, 0) DESC"), "fresh": ("Newest price drop", "json_extract(a.metrics,'$.current_run_days') ASC")}
 
 def browse(level="", min_below=0, confidence="", category=0, brand="", price_min=0, price_max=0, top=0,
-           in_stock=0, watch=0, q="", sort="score", limit=300):
+           in_stock=0, watch=0, q="", sort="score", advice="", limit=300):
     """Shared filtered product list for every page."""
     w, a = ["1=1"], []
     if level in RANK:
@@ -71,6 +71,8 @@ def browse(level="", min_below=0, confidence="", category=0, brand="", price_min
     if top: w.append("p.rank_in_category <= ?"); a.append(top)
     if in_stock: w.append("COALESCE(p.in_stock, 1)=1")
     if watch: w.append("p.watch=1")
+    if advice == "BUY": w.append("json_extract(a.metrics,'$.bw.advice')='BUY'")
+    if advice == "NOWAIT": w.append("COALESCE(json_extract(a.metrics,'$.bw.advice'),'')!='WAIT'")
     order = SORTS.get(sort, SORTS["score"])[1]
     c = db.conn()
     total = c.execute(f"SELECT COUNT(*) FROM products p JOIN assessments a ON a.product_id=p.id WHERE {' AND '.join(w)}", a).fetchone()[0]
@@ -96,18 +98,18 @@ def health(): return {"ok": True}
 @app.get("/deals", response_class=HTMLResponse)
 def deals(request: Request, level: str = "GOOD", min_below: int = 0, confidence: str = "", category: int = 0,
           brand: str = "", price_min: int = 0, price_max: int = 0, top: int = 0, in_stock: int = 1, q: str = "",
-          sort: str = "score"):
+          sort: str = "score", advice: str = ""):
     return page(request, "list.html", "Deals worth buying", {}, level=level, min_below=min_below, confidence=confidence,
                 category=category, brand=brand, price_min=price_min, price_max=price_max, top=top, in_stock=in_stock,
-                q=q, sort=sort)
+                q=q, sort=sort, advice=advice)
 
 @app.get("/popular", response_class=HTMLResponse)
 def popular(request: Request, level: str = "", min_below: int = 0, confidence: str = "", category: int = 0,
             brand: str = "", price_min: int = 0, price_max: int = 0, top: int = 0, in_stock: int = 0, q: str = "",
-            sort: str = "popular"):
+            sort: str = "popular", advice: str = ""):
     return page(request, "list.html", "Most popular", {}, level=level, min_below=min_below, confidence=confidence,
                 category=category, brand=brand, price_min=price_min, price_max=price_max, top=top, in_stock=in_stock,
-                q=q, sort=sort, limit=150)
+                q=q, sort=sort, advice=advice, limit=150)
 
 @app.get("/watchlist", response_class=HTMLResponse)
 def watchlist(request: Request, sort: str = "score"):

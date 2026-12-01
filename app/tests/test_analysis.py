@@ -26,3 +26,14 @@ def test_clean_drops_mismatched_offer_but_not_today():
 def test_short_history_caps_at_good():              # 90 days flat then a big cut: good, not exceptional
     s = ser(lambda i: 6000).iloc[-90:].copy(); s.iloc[-3:] = 4000
     assert assess(s).verdict == "GOOD"
+
+from dealfinder.analysis import buy_or_wait
+def test_frequent_sales_and_above_usual_says_wait():   # on sale every ~60 days, now 10% above usual
+    s = ser(lambda i: 4000 if (i % 60) < 10 else 5000); s.iloc[-5:] = 5500
+    assert buy_or_wait(s)["advice"] == "WAIT"
+def test_rare_low_price_says_buy():                     # flat for two years, first real cut today
+    s = ser(lambda i: 6000); s.iloc[-3:] = 4800
+    assert buy_or_wait(s)["advice"] == "BUY"
+def test_normal_price_rarely_on_sale_is_ok():
+    s = ser(lambda i: 3000 + (i % 7))
+    b = buy_or_wait(s); assert b["advice"] == "OK" and b["sale_chance30"] <= 0.2

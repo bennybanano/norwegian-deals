@@ -25,9 +25,9 @@ def svg(s: pd.Series, typical=None, floor=None, w=760, h=260, days=730):
     for m in months:
         out.append(f'<text x="{X(m):.1f}" y="{h-8}" class="ax" text-anchor="middle">{m.strftime("%b %y")}</text>')
     if typical: out.append(f'<line x1="{L}" x2="{w-R}" y1="{Y(typical):.1f}" y2="{Y(typical):.1f}" class="typ"/>'
-                           f'<text x="{w-R-4}" y="{Y(typical)-4:.1f}" class="lbl" text-anchor="end">typical</text>')
+                           f'<text x="{w-R-4}" y="{Y(typical)-4:.1f}" class="lbl" text-anchor="end">usual price</text>')
     if floor: out.append(f'<line x1="{L}" x2="{w-R}" y1="{Y(floor):.1f}" y2="{Y(floor):.1f}" class="flr"/>'
-                         f'<text x="{w-R-4}" y="{Y(floor)+12:.1f}" class="lbl" text-anchor="end">sale floor</text>')
+                         f'<text x="{w-R-4}" y="{Y(floor)+12:.1f}" class="lbl" text-anchor="end">typical sale price</text>')
     out.append(f'<polyline points="{" ".join(pts)}" class="line"/>')
     out.append(f'<circle cx="{X(x1):.1f}" cy="{Y(s.iloc[-1]):.1f}" r="4" class="now"/></svg>')
     return "".join(out)

@@ -177,6 +177,9 @@ def assess_product(pid, excluded=None):
     member = bool(kept and kept[-1]["member"])
     if member: a.reasons.append("Current lowest price requires the shop's membership club")
     m = a.metrics; typical = m.get("typical"); ref = m.get("ref") or typical
+    try: m["bw"] = analysis.buy_or_wait(s, a)
+    except Exception: log.exception("buy_or_wait %s", pid)
+    if a.verdict == "CHECK" and m.get("bw"): m["bw"]["advice"] = "CHECK"
     tail = s.dropna().iloc[-120:]
     m["spark"] = [round(float(v)) for v in tail.iloc[::max(1, len(tail) // 40)]] + [round(float(tail.iloc[-1]))]
     c.execute("INSERT OR REPLACE INTO assessments VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (pid, now(), a.price, a.verdict,

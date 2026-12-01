@@ -64,3 +64,11 @@ section form{margin:8px 0}
 @media (max-width:640px){main{padding:10px}header{padding:6px 8px}nav a{padding:6px 7px;font-size:14px}
 .cards{grid-template-columns:1fr}.thumb{flex-basis:76px;height:76px}.hero{flex-direction:column}.himg{flex-basis:auto;height:180px}
 .vrow{grid-template-columns:40px 1fr auto auto}.vrow .v{display:none}}
+
+.bw{border-radius:12px;padding:12px 14px;margin:12px 0;border:1px solid var(--line);background:var(--card)}
+.bw-head{font-weight:800;font-size:17px;margin-bottom:4px}.bw p{margin:4px 0 8px}
+.bw-BUY{border-color:var(--great);background:var(--great-bg)}.bw-BUY .bw-head{color:var(--great)}
+.bw-WAIT{border-color:var(--bad);background:var(--bad-bg)}.bw-WAIT .bw-head{color:var(--bad)}
+.bw-CHECK{border-color:var(--warn);background:var(--warn-bg)}.bw-CHECK .bw-head{color:var(--warn)}
+.bw .facts{margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 14px;margin:0}.facts dt{font-size:12px;color:var(--muted)}.facts dd{margin:0;font-weight:700;font-size:16px}

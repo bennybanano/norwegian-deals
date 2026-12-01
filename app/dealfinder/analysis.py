@@ -192,3 +192,53 @@ def assess(s: pd.Series, t=None, window=365, jitter=0.02) -> Assessment:
              pct_cheaper_days=pct_cheaper_days, episodes=n_eps, days_since=days_since,
              drift_90=drift_90, vs_ref=vs_ref, vs_floor=vs_floor, last_year_drop=ly, ref=ref)
     return Assessment(p, verdict, round(score, 1), conf, m, reasons)
+
+# ---------------------------------------------------------------- buy now or wait?
+# Validated 2026-12-01 on 85 products with full history, fitted on half and tested on the other half
+# (research/buywait.py, simulate2.py). Findings that shape this:
+# - "Wait for a sale" in general does NOT save money on average: prices often drift up while waiting.
+# - Saying WAIT only when the price is >3% above usual on a product that goes on sale >=3x a year, or when
+#   the model gives >45% and the price is above its typical sale price, saved ~6-7% on average when it fired
+#   (median 5-6%, ~6 weeks), on unseen products.
+# - The exact date of the next sale cannot be predicted from the gap between past sales; how OFTEN a product
+#   goes on sale does predict the chance of a sale within 30 days (5% to 61%).
+import json as _json, os as _os
+_BW = _json.load(open(_os.path.join(_os.path.dirname(__file__), "buywait_model.json")))
+SALE_DEPTH = 0.07
+
+def _sale_stats(hist, ref):
+    mask = hist.values <= ref * (1 - SALE_DEPTH); merged = []
+    for s0, e0 in _episodes(mask):
+        if merged and s0 - merged[-1][1] <= 4: merged[-1] = (merged[-1][0], e0)
+        else: merged.append((s0, e0))
+    n = len(hist); starts = [a for a, _ in merged]; gaps = np.diff(starts) if len(starts) > 1 else []
+    troughs = [float(hist.values[a:b + 1].min()) for a, b in merged]
+    return dict(n_sales=len(merged), median_gap=float(np.median(gaps)) if len(gaps) else None,
+                since_start=(n - 1 - starts[-1]) if starts else None,
+                sale_price=float(np.median(troughs)) if troughs else None, on_sale=bool(mask[-1]) if n else False)
+
+def buy_or_wait(s, a=None, t=None):
+    """Advice for buying today: BUY (rare price), WAIT (inflated, likely cheaper soon) or OK (fine either way)."""
+    t = s.index[-1] if t is None else pd.Timestamp(t)
+    a = a or assess(s, t); m = a.metrics
+    hist = s[:t].iloc[-366:-1].dropna(); p = float(s[t])
+    if len(hist) < 30: return None
+    typ = float(np.median(hist.values)); ss = _sale_stats(hist, typ)
+    sale_price = ss["sale_price"] or float(np.percentile(hist.values, 10))
+    spy = ss["n_sales"] * 365 / len(hist)
+    pcd = m.get("pct_cheaper_days")
+    f = dict(vs_typ=(typ - p) / typ, vs_sale=(sale_price - p) / sale_price,
+             rarity=1 - (pcd if pcd is not None else float((hist.values <= p * 1.02).mean())), sales_per_year=spy,
+             due=min(3.0, ss["since_start"] / ss["median_gap"]) if ss["median_gap"] and ss["since_start"] is not None else 1.0,
+             drift=m.get("drift_90") or 0.0, ly=last_year_drop(s, t) or 0.0,
+             run=min(m.get("current_run_days", 0) or 0, 60) / 60, short_hist=float(len(hist) < 180))
+    x = (np.array([f[k] for k in _BW["features"]]) - np.array(_BW["mu"])) / np.array(_BW["sd"])
+    p30 = float(1 / (1 + np.exp(-(_BW["w"][0] + x @ np.array(_BW["w"][1:])))))
+    k = int(np.searchsorted(_BW["sale_chance_edges"], spy, side="right") - 1)
+    sale30 = None if ss["on_sale"] else float(_BW["sale_chance"][max(0, k)])
+    if (f["vs_typ"] < -0.03 and spy >= 3) or (p30 > 0.45 and f["vs_sale"] < -0.02): advice = "WAIT"
+    elif a.verdict in ("GOOD", "EXCEPTIONAL"): advice = "BUY"
+    else: advice = "OK"
+    return dict(advice=advice, p_cheaper30=round(p30, 2), sale_chance30=sale30, sales_per_year=round(spy, 1),
+                sale_price=round(sale_price), vs_sale=round(f["vs_sale"], 3), on_sale=ss["on_sale"],
+                history_days=len(hist), seasonal=round(f["ly"], 2))
