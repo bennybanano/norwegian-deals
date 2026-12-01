@@ -31,8 +31,10 @@ def badge(v):
 T.env.filters["fromjson"] = json.loads
 from datetime import datetime as _dt
 def _when(v):
-    """'2026-12-01T20:10:33' -> '1 Dec 20:10'"""
-    try: d = _dt.fromisoformat(str(v)[:19]); return f"{d.day} {d.strftime('%b')} {d:%H:%M}"
+    """'2026-12-01T20:10:33' (UTC) -> '1 Dec 21:10'"""
+    try:                                   # stored times are UTC; show them in local (Oslo) time
+        from datetime import timezone as _tz; from zoneinfo import ZoneInfo as _Z
+        d = _dt.fromisoformat(str(v)[:19]).replace(tzinfo=_tz.utc).astimezone(_Z(config.TZ)); return f"{d.day} {d.strftime('%b')} {d:%H:%M}"
     except Exception: return ""
 T.env.filters["when"] = _when
 T.env.filters["stock"] = lambda v: {"InStock": "In stock", "OutOfStock": "Out of stock", "Backorder": "Backorder",
