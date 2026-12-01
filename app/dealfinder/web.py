@@ -65,23 +65,16 @@ def qs(request, **change):
         if v in (None, "", 0): q.pop(k, None)
         else: q[k] = v
     return request.url.path + ("?" + urlencode(q) if q else "")
-def theme_of(request):
-    t = request.query_params.get("theme") or request.cookies.get("theme") or db.get_setting("theme") or "b"
-    return t if t in ("a", "b", "c") else "b"
+def mode_of(request):
+    m = request.query_params.get("mode") or db.get_setting("mode") or "auto"
+    return m if m in ("auto", "light", "dark") else "auto"
 T.env.globals.update(LABEL=LABEL, ICON=ICON, HELP=HELP, kr=kr, tone=tone, badge=badge, spark=chart.spark,
                      signal=signal, note=note, SIGNALS=SIGNALS, qs=qs)
 
-@app.middleware("http")
-async def remember_theme(request: Request, call_next):
-    resp = await call_next(request)
-    t = request.query_params.get("theme")
-    if t in ("a", "b", "c"): resp.set_cookie("theme", t, max_age=3600 * 24 * 365)
-    return resp
-
-@app.post("/settings/theme")
-def set_theme(theme: str = Form("b")):
-    if theme in ("a", "b", "c"): db.set_setting("theme", theme)
-    r = RedirectResponse("/settings?msg=Look saved", status_code=303); r.delete_cookie("theme"); return r
+@app.post("/settings/mode")
+def set_mode(mode: str = Form("auto")):
+    if mode in ("auto", "light", "dark"): db.set_setting("mode", mode)
+    return RedirectResponse("/settings#look", status_code=303)
 
 @app.on_event("startup")
 def _start():
@@ -97,7 +90,7 @@ def ctx(request, **kw):
         mc, mp = _re.search(r"(\d+)/(\d+)", ptxt), _re.search(r"(\d+) of (\d+)", ptxt)
         if mc: pct = ((int(mc[1]) - 1) + (int(mp[1]) / int(mp[2]) if mp else 0)) / int(mc[2])
         elif mp: pct = int(mp[1]) / int(mp[2])
-    kw.update(request=request, credits_month=reef.used_month(), refreshing=scheduler.running(), theme=theme_of(request),
+    kw.update(request=request, credits_month=reef.used_month(), refreshing=scheduler.running(), mode=mode_of(request),
               progress=ptxt, progress_pct=pct, has_key=bool(config.REEF_KEY),
               categories=c.execute("""SELECT DISTINCT c.id, c.name FROM categories c JOIN products p ON p.category_id=c.id
                                       WHERE c.name IS NOT NULL ORDER BY c.name""").fetchall(),

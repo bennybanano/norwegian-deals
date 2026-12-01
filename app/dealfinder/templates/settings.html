@@ -1,9 +1,8 @@
 {% extends "base.html" %}{% block title %}Settings · Dealfinder{% endblock %}{% block body %}
 <div class="pagehead"><h1>Settings</h1></div>
-<section class="panel" id="look"><h2>Look</h2><form method="post" action="/settings/theme" class="looks">
-{% for k, name, desc in [('a','Kvittering','Receipt paper, ink and stamps'),('b','Prislapp','Bold price tags, crisp and bright'),('c','Ticker','Dark, like a stock app')] %}
-<label class="look look-{{ k }} {{ 'on' if theme == k }}"><input type="radio" name="theme" value="{{ k }}" {{ 'checked' if theme == k }} onchange="location.href='/settings?theme={{ k }}#look'"><span class="sw"><i></i><i></i><i></i></span><b>{{ name }}</b><small>{{ desc }}</small></label>{% endfor %}
-<div class="actions"><button>Use this look</button></div></form></section>
+<section class="panel" id="look"><h2>Appearance</h2><form method="post" action="/settings/mode" class="seg">
+{% for k, name in [('auto','Auto'),('light','Light'),('dark','Dark')] %}<label class="{{ 'on' if mode == k }}"><input type="radio" name="mode" value="{{ k }}" {{ 'checked' if mode == k }} onchange="this.form.submit()">{{ name }}</label>{% endfor %}</form>
+<p class="faint">Auto follows your phone's light or dark setting.</p></section>
 <section class="panel"><h2>Data</h2><p class="faint">{{ stats.products }} products · {{ stats.points }} prices recorded · {% if scheduler_on %}free update nightly at {{ '%02d'|format(hour) }}:00{% else %}nightly update off{% endif %}</p>
 <form method="post" action="/settings/refresh"><button {{ 'disabled' if refreshing }}>Update now</button></form>
 {% if runs %}<table class="tbl"><thead><tr><th>Started (UTC)</th><th>Categories</th><th>Products</th><th>Pages read</th><th>Issues</th></tr></thead><tbody>{% for r in runs %}<tr><td>{{ r.started[:16].replace('T',' ') }}</td><td>{{ r.summary.categories }}</td><td>{{ r.summary.products_seen }}</td><td>{{ r.summary.pages_read }}</td><td>{{ r.summary.errors|join('; ') }}</td></tr>{% endfor %}</tbody></table>{% endif %}</section>

@@ -1,0 +1,43 @@
+/* Dealfinder look: B's price-tag shapes and type, C's colours. Light and dark.
+   html[data-mode] = auto (follow the phone) | light | dark */
+:root{--font-body:"Inter",system-ui,sans-serif;--font-display:"Bricolage",system-ui,sans-serif;--font-num:"Bricolage","Inter",system-ui,sans-serif;
+--display-weight:750;--display-track:-.03em;--price-weight:800;--radius:18px;--radius-sm:12px;--disc-radius:5px;
+--green:#3ddc84;--green-ink:#04130a;
+/* light */
+--bg:#f3f5f2;--surface:#ffffff;--surface-2:#eef2ee;--ink:#0b0e0d;--ink-2:#4b5a52;--ink-3:#87958d;--line:#e1e7e2;--line-strong:#c6d0c9;
+--brand:#0b0e0d;--brand-ink:#ffffff;--mark-color:var(--green);--focus:rgba(61,220,132,.28);
+--good:#11924a;--good-bg:#dcf7e7;--wait:#d93f3f;--wait-bg:#fde6e4;--sale:#a87200;--sale-bg:#fff1cc;--high:#d93f3f;--high-bg:#fde6e4;
+--disc-bg:var(--green);--disc-ink:var(--green-ink);
+--shadow:0 1px 2px rgba(11,14,13,.04),0 4px 14px rgba(11,14,13,.05);--shadow-lg:0 14px 40px rgba(11,14,13,.14);
+--chart-line:#0b0e0d;--chart-fill:rgba(61,220,132,.22);--spark-glow:none;--pic-bg:#ffffff;
+--header-bg:rgba(243,245,242,.86);--tab-bg:rgba(255,255,255,.9);--tab-on:#0b0e0d;
+--texture:radial-gradient(rgba(11,14,13,.07) 1px,transparent 1.2px) 0 0/18px 18px}
+@media (prefers-color-scheme:dark){:root:not([data-mode=light]){color-scheme:dark;
+--bg:#0b0e0d;--surface:#121715;--surface-2:#1a211d;--ink:#e8efe9;--ink-2:#a3b0a8;--ink-3:#6b7871;--line:#212a25;--line-strong:#33413a;
+--brand:#3ddc84;--brand-ink:#04130a;--focus:rgba(61,220,132,.25);
+--good:#3ddc84;--good-bg:rgba(61,220,132,.13);--wait:#ff6b6b;--wait-bg:rgba(255,107,107,.13);--sale:#ffc857;--sale-bg:rgba(255,200,87,.12);--high:#ff6b6b;--high-bg:rgba(255,107,107,.13);
+--shadow:none;--shadow-lg:0 20px 50px rgba(0,0,0,.55);--chart-line:#3ddc84;--chart-fill:rgba(61,220,132,.10);--spark-glow:drop-shadow(0 0 4px rgba(61,220,132,.55));--pic-bg:#eef2ef;
+--header-bg:rgba(11,14,13,.82);--tab-bg:rgba(18,23,21,.9);--tab-on:#3ddc84;
+--texture:radial-gradient(ellipse at 50% -10%,rgba(61,220,132,.09),transparent 55%),radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.2px) 0 0/18px 18px}}
+:root[data-mode=dark]{color-scheme:dark;
+--bg:#0b0e0d;--surface:#121715;--surface-2:#1a211d;--ink:#e8efe9;--ink-2:#a3b0a8;--ink-3:#6b7871;--line:#212a25;--line-strong:#33413a;
+--brand:#3ddc84;--brand-ink:#04130a;--focus:rgba(61,220,132,.25);
+--good:#3ddc84;--good-bg:rgba(61,220,132,.13);--wait:#ff6b6b;--wait-bg:rgba(255,107,107,.13);--sale:#ffc857;--sale-bg:rgba(255,200,87,.12);--high:#ff6b6b;--high-bg:rgba(255,107,107,.13);
+--shadow:none;--shadow-lg:0 20px 50px rgba(0,0,0,.55);--chart-line:#3ddc84;--chart-fill:rgba(61,220,132,.10);--spark-glow:drop-shadow(0 0 4px rgba(61,220,132,.55));--pic-bg:#eef2ef;
+--header-bg:rgba(11,14,13,.82);--tab-bg:rgba(18,23,21,.9);--tab-on:#3ddc84;
+--texture:radial-gradient(ellipse at 50% -10%,rgba(61,220,132,.09),transparent 55%),radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.2px) 0 0/18px 18px}
+
+/* price-tag discount (from B) */
+.disc{position:relative;padding:4px 8px 4px 15px;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%);border-radius:0 5px 5px 0;font-weight:800}
+.disc::before{content:"";position:absolute;left:6px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--surface)}
+.disc.up{background:var(--high-bg);color:var(--high)}.disc.minor{background:var(--surface-2);color:var(--ink-2)}
+.tile .disc::before{background:var(--pic-bg)}
+.logo .mark{background:var(--mark-color,var(--green))}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.card:hover{transform:translateY(-3px) rotate(-.3deg)}
+.tile:hover .disc{animation:swing .6s}
+@keyframes swing{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg)}60%{transform:rotate(5deg)}}
+.spark .s-line,.chart .line{filter:var(--spark-glow)}
+.decide-buy{background:linear-gradient(135deg,var(--good-bg),var(--surface) 70%)}.decide-wait{background:linear-gradient(135deg,var(--wait-bg),var(--surface) 70%)}
+.sig.big{font-weight:700}
+.progress span{background:var(--green)}
