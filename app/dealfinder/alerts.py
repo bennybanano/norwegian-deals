@@ -1,18 +1,54 @@
-"""Alerts for products in your lists. Built to stay quiet:
-- only a truly good deal alerts (rated good or exceptional, at least 10% below its usual price, 60+ days of
-  history, in stock), or your own target price;
-- each condition alerts once when it becomes true, and a target re-arms only after the price has gone 3% back up;
-- after an alert, the product stays quiet for 14 days unless the price falls another 5% below the alerted price;
-- everything found in one check goes out as one message.
-Delivered for free through ntfy and/or a Discord webhook."""
+"""Alerts for products in your lists. Built to stay quiet and only fire when jumping on a price makes sense.
+
+A deal alert needs all of (tuned on 120 products with years of history, research/alerts_study*.py):
+- the price is at least 25% below the product's usual price (median of the past year; 20% / 30% for the
+  "more" / "fewer" settings);
+- it is rare: the product was this cheap (within 2%) on at most 5% of days in the past year;
+- if the product has dipped 25%+ before in that year (it goes on deep sales routinely), the price must also
+  beat its lowest price of the past year. A shoe that is "50% off" every month never alerts at 50%;
+- at least 90 days of history, in stock.
+In replay: about one alert per product every two years, 40-46% of them not beaten by more than 3% within six
+months (4.5% of days by chance), median 18-25% below what waiting would have cost. Plus your own target price.
+After an alert the product stays quiet for 30 days unless the price falls another 5%. Everything found in one
+check goes out as one message, for free through ntfy and/or a Discord webhook."""
 import json, logging, urllib.request
+import numpy as np
 from datetime import datetime, timezone, timedelta
 from . import db, config
 log = logging.getLogger("dealfinder")
-RULES = {"target": "Reaches my target price", "good": "Becomes a truly good deal",
+RULES = {"target": "Reaches my target price", "good": "Becomes a rare, big drop",
          "drop": "Any drop of 10% or more (noisy)"}
 DEFAULT_RULES = ["target", "good"]
-MIN_BELOW, MIN_DAYS, COOLDOWN_DAYS, REALERT_DROP, TARGET_REARM, DROP = 0.10, 60, 14, 0.05, 1.03, 0.10
+LEVELS = {"more": (0.20, "More", 0.74), "balanced": (0.25, "Balanced", 0.55), "fewer": (0.30, "Fewer", 0.36)}  # (min drop, label, alerts/product-year in replay)
+MAX_SEEN, MIN_HIST, DEEP = 0.05, 90, 0.25
+COOLDOWN_DAYS, REALERT_DROP, TARGET_REARM, DROP = 30, 0.05, 1.03, 0.10
+
+def level(): return LEVELS.get(db.get_setting("alert_level") or "balanced", LEVELS["balanced"])
+
+def past_prices(pid):
+    """Daily prices for the past year, today excluded (shop filters applied)."""
+    from . import ingest
+    s = ingest.series(pid).dropna()
+    return s.values[-366:-1].astype(float) if len(s) > 1 else np.array([])
+
+def _dips(mask):
+    n, prev, gap = 0, False, 99
+    for m in mask:
+        if m and not prev and gap > 3: n += 1
+        gap = 0 if m else gap + 1; prev = m
+    return n
+
+def rare_drop(h, price, min_drop=None):
+    """Is today's price a big, rare drop for this product? Returns (yes, reason text)."""
+    min_drop = level()[0] if min_drop is None else min_drop
+    if len(h) < MIN_HIST or not price: return False, ""
+    usual, low = float(np.median(h)), float(h.min())
+    drop = 1 - price / usual
+    seen = float((h <= price * 1.02).mean())
+    routine = _dips(h <= usual * (1 - DEEP)) >= 1
+    ok = drop >= min_drop - 1e-9 and seen <= MAX_SEEN and (not routine or price < low)
+    why = f"{drop:.0%} below usual" + (", lowest in a year" if price < low else f", this low on {seen:.0%} of days")
+    return ok, why
 
 def kr(v): return f"{v:,.0f} kr".replace(",", " ")
 
@@ -41,13 +77,9 @@ def _state(c, pid):
                   "WHERE a.product_id=?", (pid,)).fetchone()
     if not r: return None
     m = json.loads(r["metrics"] or "{}")
-    return dict(price=r["price"], verdict=r["verdict"], low=m.get("low"), vs_ref=m.get("vs_ref"), days=m.get("days") or 0,
-                in_stock=r["in_stock"], name=r["name"])
-
-def truly_good(s):
-    """The bar for a deal alert: a rare price, clearly below usual, on a product with enough history to judge."""
-    return (s["verdict"] in ("GOOD", "EXCEPTIONAL") and (s["vs_ref"] or 0) >= MIN_BELOW
-            and s["days"] >= MIN_DAYS and s["in_stock"] != 0)
+    st = dict(price=r["price"], verdict=r["verdict"], in_stock=r["in_stock"], name=r["name"])
+    st["good"], st["why"] = rare_drop(past_prices(pid), r["price"]) if r["in_stock"] != 0 else (False, "")
+    return st
 
 def _quiet(c, pid, price):
     """True while the product is in its cooldown after an earlier alert and has not fallen meaningfully since."""
@@ -67,20 +99,20 @@ def check_all():
         rules = json.loads(it["rules"] or "[]"); p = now["price"]; tgt = it["target_price"]
         # states saved by the older alert code have no "good"/"armed": treat them as unchanged, so updating sends no burst
         armed = prev.get("armed", not (tgt and prev.get("price") and prev["price"] <= tgt)) if prev else True
-        good = truly_good(now); hits = []
+        good = now["good"]; hits = []
         if prev:
             q = prev.get("price")
             if "target" in rules and tgt and p <= tgt and armed: hits.append(("target", f"at or below your target of {kr(tgt)}"))
-            if "good" in rules and good and not prev.get("good", good):
-                hits.append(("good", "lowest price seen" if now["low"] and p <= now["low"] * 1.001 and now["days"] >= 180
-                             else f"{now['vs_ref']:.0%} below its usual price"))
+            was = prev.get("good", good) if prev.get("v") == 2 else good     # first check on the new rule: record only
+            if "good" in rules and good and not was:
+                hits.append(("good", now["why"]))
             if "drop" in rules and q and p <= q * (1 - DROP): hits.append(("drop", f"down {(q - p) / q:.0%} since the last check"))
         if tgt and p <= tgt: armed = False
         elif tgt and p >= tgt * TARGET_REARM: armed = True
         if hits and pid not in found and not _quiet(c, pid, p):
             found[pid] = (it, now, hits)
         c.execute("UPDATE list_items SET state=? WHERE list_id=? AND product_id=?",
-                  (json.dumps(dict(price=p, verdict=now["verdict"], good=good, armed=armed)), it["list_id"], pid))
+                  (json.dumps(dict(price=p, verdict=now["verdict"], good=good, armed=armed, v=2)), it["list_id"], pid))
     if found:
         lines = []
         for pid, (it, now, hits) in found.items():

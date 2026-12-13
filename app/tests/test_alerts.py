@@ -1,17 +1,21 @@
 import json, os, sys, tempfile
+import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 from dealfinder import alerts, db
 
 sent = []
 alerts.send = lambda title, msg, url=None: sent.append((title, msg)) or [("test", True, "")]
+HIST = {}
+alerts.past_prices = lambda pid: HIST.get(pid, np.array([]))
+STEADY = np.full(200, 1000.0)                          # a year at 1000 kr, never on sale
+ROUTINE = np.tile([1000.0] * 20 + [500.0] * 5, 8)        # dips to 50% every few weeks
 
-def setup(pid, price, verdict="GOOD", vs=0.15, days=120, stock=1, target=None, rules=("target", "good")):
-    c = db.conn()
+def setup(pid, price, hist=STEADY, stock=1, target=None, rules=("target", "good")):
+    c = db.conn(); HIST[pid] = hist
     c.execute("INSERT OR REPLACE INTO products(id, name, in_stock) VALUES(?,?,?)", (pid, f"Product {pid}", stock))
     c.execute("DELETE FROM assessments WHERE product_id=?", (pid,))
-    c.execute("INSERT INTO assessments(product_id, price, verdict, metrics) VALUES(?,?,?,?)",
-              (pid, price, verdict, json.dumps({"vs_ref": vs, "days": days, "low": price * 0.9})))
+    c.execute("INSERT INTO assessments(product_id, price, verdict, metrics) VALUES(?,?,?,?)", (pid, price, "NORMAL", "{}"))
     c.execute("INSERT OR IGNORE INTO list_items(list_id, product_id, added_at, target_price, rules) VALUES(1,?,datetime('now'),?,?)",
               (pid, target, json.dumps(list(rules))))
     c.commit()
@@ -19,35 +23,40 @@ def setup(pid, price, verdict="GOOD", vs=0.15, days=120, stock=1, target=None, r
 def run():
     sent.clear(); return alerts.check_all()
 
+def test_rule():
+    db.init()
+    ok = lambda h, p, d=None: alerts.rare_drop(h, p, d)[0]
+    assert ok(STEADY, 740) and not ok(STEADY, 800)              # 26% off a steady price: yes; 20%: not on Balanced
+    assert ok(STEADY, 800, 0.20)                                # ...but yes on More
+    assert not ok(ROUTINE, 500) and not ok(ROUTINE, 600)        # "50% off" again on a product always on 50%: no
+    assert ok(ROUTINE, 480)                                     # lower than anything in the past year: yes
+    assert not ok(STEADY[:60], 500)                             # under 90 days of history: no
+
 def test_quiet_and_batched():
-    db.init(); c = db.conn()
-    setup(1, 1000, verdict="NORMAL", vs=0.0); setup(2, 500, verdict="NORMAL", vs=0.0)
+    db.init()
+    setup(1, 1000); setup(2, 1000)
     assert run() == 0                                       # first check only records state
-    setup(1, 850, vs=0.15); setup(2, 430, vs=0.14)
+    setup(1, 700); setup(2, 720)
     assert run() == 2 and len(sent) == 1 and "2 deals" in sent[0][0]   # one message for both
-    assert run() == 0                                       # still good: no repeat
-    setup(1, 1000, verdict="NORMAL", vs=0.0); run()         # back to normal...
-    setup(1, 845, vs=0.155)
-    assert run() == 0                                       # ...and good again within 14 days at about the same price: quiet
-    setup(1, 1000, verdict="NORMAL", vs=0.0); run()
-    setup(1, 790, vs=0.21)
+    assert "below usual" in sent[0][1]
+    assert run() == 0                                       # still a deal: no repeat
+    setup(1, 1000); run(); setup(1, 700)
+    assert run() == 0                                       # same deal again within 30 days: quiet
+    setup(1, 1000); run(); setup(1, 650)
     assert run() == 1                                       # 7% below the alerted price: alerts again
 
-def test_bar():
+def test_out_of_stock_and_routine_quiet():
     db.init()
-    for pid, kw in ((10, dict(vs=0.06)), (11, dict(days=30)), (12, dict(stock=0)), (13, dict(verdict="FAIR-SALE"))):
-        setup(pid, 1000, verdict="NORMAL", vs=0.0)
-    run()
-    for pid, kw in ((10, dict(vs=0.06)), (11, dict(days=30)), (12, dict(stock=0)), (13, dict(verdict="FAIR-SALE"))):
-        setup(pid, 900, **{"verdict": "GOOD", **kw})
-    assert run() == 0                                       # 6% off, short history, out of stock, routine sale: all quiet
+    setup(12, 1000, stock=0); setup(13, 1000, hist=ROUTINE); run()
+    setup(12, 600, stock=0); setup(13, 500, hist=ROUTINE)
+    assert run() == 0
 
 def test_target_rearms():
     db.init()
-    setup(20, 1200, verdict="NORMAL", vs=0.0, target=1000); run()
-    setup(20, 990, verdict="NORMAL", vs=0.0, target=1000)
+    setup(20, 1200, target=1000); run()
+    setup(20, 990, target=1000)
     assert run() == 1
-    setup(20, 1010, verdict="NORMAL", vs=0.0, target=1000); run()   # only 1% back up: not re-armed
+    setup(20, 1010, target=1000); run()                     # only 1% back up: not re-armed
     db.conn().execute("DELETE FROM alert_memo"); db.conn().commit()
-    setup(20, 980, verdict="NORMAL", vs=0.0, target=1000)
+    setup(20, 980, target=1000)
     assert run() == 0

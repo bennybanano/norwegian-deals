@@ -288,3 +288,4 @@ body.noscroll{overflow:hidden}
 .trustbtn.on{background:var(--good);color:#06120b;border-color:transparent}.trustbtn .tiny{margin-right:3px}.trustrow{margin-bottom:10px}
 .unitp{font-size:12.5px;color:var(--ink-3);font-family:var(--font-num);margin-top:1px}.pricerow.big .unitp{font-size:14px;align-self:flex-end;margin:0 0 6px 4px}
 .lookup{margin-top:22px}
+.alertseg{display:flex;margin:6px 0 2px}.alertseg button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;background:transparent;color:var(--ink-2);border:0;border-radius:999px;padding:7px 10px;font-weight:600;cursor:pointer;transition:all .2s}.alertseg button small{font-weight:500;font-size:11.5px;color:var(--ink-3)}.alertseg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}

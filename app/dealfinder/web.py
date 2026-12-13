@@ -533,6 +533,11 @@ def _add(pid):
 @app.post("/product/{pid}/add")
 def product_add(pid: int): return _do(lambda: _add(pid), f"/product/{pid}")
 
+@app.post("/settings/alertlevel")
+def alert_level(level: str = Form("balanced")):
+    if level in alerts.LEVELS: db.set_setting("alert_level", level)
+    return RedirectResponse("/settings#alerts", status_code=303)
+
 @app.post("/settings/notify")
 def notify_settings(request: Request, ntfy_url: str = Form(""), discord_webhook: str = Form(""), test: str = Form("")):
     db.set_setting("ntfy_url", ntfy_url.strip()); db.set_setting("discord_webhook", discord_webhook.strip())
@@ -617,6 +622,8 @@ def settings(request: Request, msg: str = ""):
     return T.TemplateResponse("settings.html", ctx(request, cats=cats, runs=runs, days=days, stats=stats, msg=msg,
         audit=shop_audit(c), shops=", ".join(db.get_setting("excluded_shops", [])), trust_only=bool(db.get_setting("trust_only")),
         trusted=", ".join(db.get_setting("trusted_shops", config.TRUSTED_SHOPS)), pages=config.PAGES_PER_CATEGORY,
+        alert_levels=alerts.LEVELS, alert_level=db.get_setting("alert_level") or "balanced",
+        n_listed=db.conn().execute("SELECT COUNT(DISTINCT product_id) FROM list_items").fetchone()[0],
         ntfy_url=db.get_setting("ntfy_url") or "", discord_webhook=db.get_setting("discord_webhook") or "",
         hour=config.REFRESH_HOUR, scheduler_on=config.SCHEDULER))
 
