@@ -169,6 +169,9 @@ SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest discount (
          "unit": ("Lowest unit price (kg, L, pcs, TB)", "p.unit_qty IS NULL, a.price / p.unit_qty ASC"),
          "rating": ("Best rated", "COALESCE(p.rating, 0) DESC"), "fresh": ("Newest price drop", "json_extract(a.metrics,'$.current_run_days') ASC")}
 
+ACCESSORY_WORDS = [" til ", " for ", "deksel", "etui", "cover", "case", "skjermbeskytt", "reservedel", "lader", "kabel",
+                   "holder", "stropp", "reim", "veske", "beskytt"]
+
 def browse(level="", min_below=0, confidence="", category=0, brand="", price_min=0, price_max=0, top=0,
            in_stock=0, watch=0, q="", sort="score", advice="", list_id=0, new_days=0, limit=300):
     """Shared filtered product list for every page."""
@@ -181,7 +184,8 @@ def browse(level="", min_below=0, confidence="", category=0, brand="", price_min
     if confidence == "medium": w.append("a.confidence IN ('high','medium')")
     if category: w.append("p.category_id=?"); a.append(category)
     if brand: w.append("(p.brand LIKE ? OR p.name LIKE ?)"); a += [f"{brand}%", f"{brand}%"]
-    if q: w.append("(p.name LIKE ? OR p.brand LIKE ?)"); a += [f"%{q}%", f"%{q}%"]
+    for t in re.findall(r"[\w.+-]+", q or ""):           # every word must match, in any order
+        w.append("(p.name LIKE ? OR p.brand LIKE ?)"); a += [f"%{t}%", f"%{t}%"]
     if price_min: w.append("a.price >= ?"); a.append(price_min)
     if price_max: w.append("a.price <= ?"); a.append(price_max)
     if top: w.append("p.rank_in_category <= ?"); a.append(top)
@@ -192,6 +196,12 @@ def browse(level="", min_below=0, confidence="", category=0, brand="", price_min
     if advice == "BUY": w.append("json_extract(a.metrics,'$.bw.advice')='BUY'")
     if advice == "NOWAIT": w.append("COALESCE(json_extract(a.metrics,'$.bw.advice'),'')!='WAIT'")
     order = SORTS.get(sort, SORTS["score"])[1]
+    if sort == "relevance" and q:
+        lit = lambda x: "'" + x.replace("'", "''") + "'"
+        acc = [w for w in ACCESSORY_WORDS if w.strip() not in q.lower()]
+        demote = " OR ".join(f"lower(p.name) LIKE {lit('%' + w + '%')}" for w in acc) or "0"
+        order = (f"(lower(p.name) LIKE {lit('%' + q.lower().strip() + '%')}) DESC, ({demote}) ASC, "
+                 "COALESCE(p.rank_total, 999999)")
     c = db.conn()
     total = c.execute(f"SELECT COUNT(*) FROM products p JOIN assessments a ON a.product_id=p.id WHERE {' AND '.join(w)}", a).fetchone()[0]
     rows = c.execute(f"""SELECT p.*, a.verdict, a.score, a.confidence, a.vs_ref, a.typical, a.saving, a.price AS cur,
@@ -556,14 +566,44 @@ def lookup(text: str = Form(...)):
     if not pid: return RedirectResponse("/search?msg=Paste a prisjakt.no product link or product number", status_code=303)
     return _do(lambda: _add(pid), f"/product/{pid}")
 
+_ext_cache = {}
+
+def ext_search(q):
+    """prisjakten.no's open search API (documented for agents, no key): a second opinion on today's price."""
+    k = q.lower().strip(); hit = _ext_cache.get(k)
+    if hit and hit[0] > ingest.ago(1 / 24): return hit[1]
+    best = {}
+    for r in bundles._search(q):
+        if not r.get("lowest_price") or (r.get("similarity") or 0) < 0.25: continue
+        k = (r.get("name") or "").lower().strip()               # their catalogue lists one product several times
+        if k not in best or r["lowest_price"] < best[k]["lowest_price"]: best[k] = r
+    res = list(best.values())[:8]
+    _ext_cache[k] = (ingest.now(), res); return res
+
 @app.get("/search", response_class=HTMLResponse)
-def search(request: Request, q: str = "", remote: int = 0, msg: str = "", sort: str = "value"):
+def search(request: Request, q: str = "", remote: int = 0, msg: str = "", sort: str = "relevance"):
     found = None
     if q and remote and config.REEF_KEY:
         try: found = ingest.search_remote(q)
         except (reef.BudgetExceeded, reef.ReefError) as e: msg = str(e)
     rows, total = browse(q=q, sort=sort, limit=100) if q else ([], 0)
-    return T.TemplateResponse("search.html", ctx(request, q=q, rows=rows, total=total, found=found, msg=msg, sort=sort, sorts=SORTS))
+    cats, seen, ext = [], [], None
+    toks = [t.lower() for t in re.findall(r"[\w.+-]+", q)]
+    if toks:
+        match = lambda name: all(t in (name or "").lower() for t in toks)
+        idx = catindex() or {}
+        tracked = {r[0] for r in db.conn().execute("SELECT id FROM categories WHERE tracked=1")}
+        cats = sorted((n | {"tracked": n["id"] in tracked} for n in idx.values() if match(n["name"])),
+                      key=lambda n: (not n["name"].lower().startswith(toks[0]), len(n["name"])))[:8]
+        have = {r["id"] for r in rows}
+        for (data,) in db.conn().execute("SELECT data FROM catpeek ORDER BY fetched DESC"):
+            for p in json.loads(data).get("products", []):
+                if p["id"] not in have and match(p.get("name")): have.add(p["id"]); seen.append(p)
+        seen = seen[:12]
+        try: ext = ext_search(q)
+        except Exception: ext = []
+    return T.TemplateResponse("search.html", ctx(request, q=q, rows=rows, total=total, found=found, msg=msg, sort=sort,
+                              sorts={"relevance": ("Best match", "")} | SORTS, cats=cats, seen=seen, ext=ext, today=_dt.now().strftime("%d.%m.%Y")))
 
 @app.get("/settings", response_class=HTMLResponse)
 def settings(request: Request, msg: str = ""):

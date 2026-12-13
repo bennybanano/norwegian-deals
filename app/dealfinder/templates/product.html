@@ -37,7 +37,7 @@
 {% if v.extra_name %}<details class="sheet vedit"><summary aria-label="Edit value">{{ icon('sliders','tiny') }}</summary><form class="sheetbody" method="post" action="/product/{{ v.id }}/extra"><input type="hidden" name="back" value="{{ p.id }}">
 <label>Value of {{ v.extra_name }} on its own<input name="value" inputmode="numeric" value="{{ (v.extra_value|int) if v.extra_value else '' }}" placeholder="kr"></label>{% if v.extra_matched %}<p class="faint">Matched: {{ v.extra_matched }}</p>{% endif %}
 <div class="actions"><button>Save</button></div></form></details>{% endif %}</div>{% endfor %}</div>
-<p class="faint">Bold = price minus what the extra costs alone · game prices: prisjakten.no</p></section>{% endif %}
+<p class="faint">Bold = price minus what the extra costs alone · game prices: <a href="https://prisjakten.no" target="_blank" rel="noopener">prisjakten.no</a></p></section>{% endif %}
 <section class="panel"><h2>Shops</h2>{% if offers %}<div class="offers">{% for o in offers|sort(attribute='price') %}{% set used = is_used(o) %}
 <div class="orow {{ 'dim' if o.shop in excluded or used or not in_stock(o) }}"><i class="sdot s-{{ (o.stock or '')|lower }}" title="{{ o.stock|stock }}"></i><span class="oshop">{{ o.shop }}{% if used %}<span class="note bad">Used</span>{% elif o.shop in excluded %}<span class="note">{{ 'Ignored' if excluded.why(o.shop) == 'ignored' else 'Not trusted' }}</span>{% endif %}{% if o.member %}<span class="note">Member</span>{% endif %}<small>{{ o.name }}</small></span>
 <span class="oprice">{{ kr(o.price) }}</span></div>{% endfor %}</div>

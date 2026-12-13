@@ -287,3 +287,4 @@ body.noscroll{overflow:hidden}
 .navrow span{flex:1}.navlogo{width:30px;height:30px;object-fit:contain;flex:none;border-radius:8px;background:#fff;padding:3px}
 .trustbtn.on{background:var(--good);color:#06120b;border-color:transparent}.trustbtn .tiny{margin-right:3px}.trustrow{margin-bottom:10px}
 .unitp{font-size:12.5px;color:var(--ink-3);font-family:var(--font-num);margin-top:1px}.pricerow.big .unitp{font-size:14px;align-self:flex-end;margin:0 0 6px 4px}
+.lookup{margin-top:22px}

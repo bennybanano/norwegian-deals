@@ -1,8 +1,22 @@
-{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Search · Dealfinder{% endblock %}{% block body %}
-<form class="searchbar" method="get">{{ icon('search') }}<input name="q" value="{{ q }}" placeholder="Search your products" autofocus></form>
-<form class="inline" method="post" action="/lookup"><input name="text" placeholder="Or paste a Prisjakt link" required><button class="ghost">Look up</button></form>
-{% if q %}{% from "_macros.html" import icon as ic %}<div class="toolbar"><form method="get" class="sortform"><input type="hidden" name="q" value="{{ q }}"><label class="sort">{{ ic('layers') }}<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label></form><span class="count" style="display:inline">{{ total }} found</span><button type="button" class="selbtn" data-sel-start>{{ ic('check') }}<span>Select</span></button></div>{% set selmode = "browse" %}{% include "_selbar.html" %}
-{% if has_key %}<p class="faint"><a href="/search?q={{ q|urlencode }}&remote=1">Search all of Prisjakt (2 credits)</a></p>{% endif %}
-<div class="cards">{% for r in rows %}{% include "_card.html" %}{% else %}<p class="empty">Not in your products yet. Paste its Prisjakt link above.</p>{% endfor %}</div>{% endif %}
-{% if found is not none %}<h2>On Prisjakt</h2><div class="cards">{% for r in found if r.row_type == 'product' %}<a class="card" href="/product/{{ r.product_id }}"><div class="pic">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div><div class="info"><h3 class="name">{{ r.title }}</h3><div class="pricerow"><span class="price">{{ kr(r.lowest_price) }}</span></div></div></a>{% endfor %}</div>{% endif %}
+{% extends "base.html" %}{% from "_macros.html" import icon, sig %}{% block title %}Search · Dealfinder{% endblock %}{% block body %}
+<form class="searchbar" method="get">{{ icon('search') }}<input name="q" value="{{ q }}" placeholder="Search products and categories" autofocus enterkeyhint="search"></form>
+{% if msg %}<p class="toast">{{ msg }}</p>{% endif %}
+{% if q %}
+{% if cats %}<h2 class="sect">Categories</h2><div class="navlist">{% for n in cats %}{% include "_navrow.html" %}{% endfor %}</div>{% endif %}
+{% if rows %}<h2 class="sect">With price history</h2>
+<div class="toolbar"><form method="get" class="sortform"><input type="hidden" name="q" value="{{ q }}"><label class="sort">{{ icon('layers') }}<select name="sort" onchange="this.form.submit()">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if sort==k }}>{{ v[0] }}</option>{% endfor %}</select></label></form><span class="count" style="display:inline">{{ total }} found</span><button type="button" class="selbtn" data-sel-start>{{ icon('check') }}<span>Select</span></button></div>{% set selmode = "browse" %}{% include "_selbar.html" %}
+<div class="cards">{% for r in rows %}{% include "_card.html" %}{% endfor %}</div>{% endif %}
+{% if seen %}<h2 class="sect">Seen while browsing</h2><div class="cards">{% for p in seen %}
+<a class="card" href="/product/{{ p.id }}" style="--i:{{ [loop.index0, 12]|min }}"><div class="pic">{% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div>
+<div class="info"><h3 class="name">{{ p.name }}</h3><div class="pricerow"><span class="price">{{ kr(p.price) }}</span></div>{% if p.offer_count %}<div class="foot"><span class="note">{{ p.offer_count }} shop{{ 's' if p.offer_count != 1 }}</span></div>{% endif %}</div></a>{% endfor %}</div>{% endif %}
+{% if ext %}<h2 class="sect">Also on prisjakten.no</h2><div class="cards">{% for r in ext %}
+<a class="card ext" href="https://prisjakten.no/produkt/{{ r.slug }}" target="_blank" rel="noopener" style="--i:{{ [loop.index0, 12]|min }}"><div class="pic">{% if r.image_url %}<img src="{{ r.image_url }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div>
+<div class="info"><h3 class="name">{{ r.name }}</h3><div class="pricerow"><span class="price">{{ kr(r.lowest_price) }}</span></div>
+<div class="foot"><span class="note">{{ icon('ext','tiny') }}{{ r.offer_count }} shop{{ 's' if r.offer_count != 1 }}</span></div></div></a>{% endfor %}</div>
+<p class="faint">Prices from <a href="https://prisjakten.no" target="_blank" rel="noopener">prisjakten.no</a>, {{ today }}. Opens there: no history here.</p>{% endif %}
+{% if not (cats or rows or seen or ext) %}<p class="empty">Nothing found. Try fewer words, or browse a category.</p>{% endif %}
+{% endif %}
+<form class="inline lookup" method="post" action="/lookup"><input name="text" placeholder="Or paste a Prisjakt link" required><button class="ghost">Look up</button></form>
+{% if has_key and q %}<p class="faint"><a href="/search?q={{ q|urlencode }}&remote=1">Search all of Prisjakt (2 credits)</a></p>{% endif %}
+{% if found is not none %}<h2 class="sect">On Prisjakt</h2><div class="cards">{% for r in found if r.row_type == 'product' %}<a class="card" href="/product/{{ r.product_id }}"><div class="pic">{% if r.image %}<img src="{{ r.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div><div class="info"><h3 class="name">{{ r.title }}</h3><div class="pricerow"><span class="price">{{ kr(r.lowest_price) }}</span></div></div></a>{% endfor %}</div>{% endif %}
 {% endblock %}

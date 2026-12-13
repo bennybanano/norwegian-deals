@@ -44,3 +44,19 @@ def test_trust_settings_roundtrip():
         assert "Obs" in db.get_setting("trusted_shops") and "Obs" not in db.shop_filter()
         r = t.get("/settings"); assert r.status_code == 200 and "Only count shops I trust" in r.text
         t.post("/settings/trust", data={"on": "0"}, follow_redirects=False); assert not db.get_setting("trust_only")
+
+def test_search_words_any_order_and_sections(monkeypatch):
+    db.init(); c = db.conn()
+    c.execute("INSERT OR REPLACE INTO products(id, name, brand) VALUES(501, 'Nintendo Switch 2 Bundle (inkl. Mario Kart World)', 'Nintendo')")
+    c.execute("INSERT OR REPLACE INTO assessments(product_id, price, verdict, metrics) VALUES(501, 6790, 'NORMAL', '{}')")
+    c.execute("INSERT OR REPLACE INTO catindex VALUES(7001, 'Nintendo Switch spill', NULL)")
+    c.execute("INSERT OR REPLACE INTO catpeek VALUES(7001, '2999-01-01', ?)",
+              ('{"products":[{"id":502,"name":"Mario Kart World (Switch 2)","price":749,"offer_count":9}]}',))
+    db.set_setting("catindex_at", "2999-01-01"); c.commit()
+    from dealfinder import bundles
+    monkeypatch.setattr(bundles, "_search", lambda q: [dict(name="Mario Kart World", slug="mkw", lowest_price=699, offer_count=4, similarity=0.9)])
+    with TestClient(web.app) as t:
+        r = t.get("/search", params={"q": "kart mario"})
+        assert r.status_code == 200
+        assert "Nintendo Switch 2 Bundle" in r.text and "Mario Kart World (Switch 2)" in r.text and "prisjakten.no/produkt/mkw" in r.text
+        r = t.get("/search", params={"q": "nintendo spill"}); assert "Nintendo Switch spill" in r.text
