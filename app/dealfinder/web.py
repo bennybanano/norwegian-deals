@@ -403,12 +403,17 @@ def product(request: Request, pid: int, msg: str = ""):
     if not p["page_fetched_at"] or p["page_fetched_at"] < ingest.ago(0.25):
         try: ingest.read_product_page(pid); ingest.assess_product(pid); c.commit(); p = c.execute(q, (pid,)).fetchone()
         except Exception as e: msg = msg or f"Could not refresh from Prisjakt: {str(e)[:120]}"
+    ingest.assess_product(pid); c.commit()
     a = c.execute("SELECT * FROM assessments WHERE product_id=?", (pid,)).fetchone()
     s = ingest.series(pid); m = json.loads(a["metrics"]) if a else {}
     off = c.execute("SELECT * FROM offers_cache WHERE product_id=?", (pid,)).fetchone()
     versions = []
     if p["category_id"]:
-        try: bundles.refresh(p["category_id"], only_family_of=pid); p = c.execute(q, (pid,)).fetchone()
+        try:      # score every version fresh first, so no stale price (e.g. from before a shop was ignored) wins
+            ex = set(db.get_setting("excluded_shops", []))
+            for r in c.execute("SELECT id, name FROM products WHERE category_id=?", (p["category_id"],)).fetchall():
+                if r["id"] == pid or related.same_model(p["name"], r["name"]): ingest.assess_product(r["id"], ex)
+            c.commit(); bundles.refresh(p["category_id"], only_family_of=pid); p = c.execute(q, (pid,)).fetchone()
         except Exception: logging.getLogger("dealfinder").exception("bundles")
         for r in c.execute("""SELECT p.id, p.name, p.image, a.price, a.verdict, a.vs_ref, p.extra_name, p.extra_value, p.extra_matched,
                               p.effective_price, p.best_value, p.family_id FROM products p

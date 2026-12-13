@@ -254,7 +254,11 @@ def assess_all():
     for pid in ids:
         try: assess_product(pid, excluded)
         except Exception: log.exception("assess %s", pid)
-    db.conn().commit(); return len(ids)
+    db.conn().commit()
+    try:
+        from . import bundles; bundles.refresh()      # versions compare stored prices: refresh them too
+    except Exception: log.exception("bundles")
+    return len(ids)
 
 def resolve_category(text):
     """A Prisjakt category number or prisjakt.no/c/... link -> (id, name). Free."""
