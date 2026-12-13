@@ -1,0 +1,19 @@
+import os, sys, tempfile
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+os.environ.setdefault("DATA_DIR", tempfile.mkdtemp())
+from fastapi.testclient import TestClient
+from dealfinder import web, db
+
+def test_pages_render_and_used_shop_flagged():
+    db.init(); c = db.conn()
+    c.execute("INSERT OR REPLACE INTO products(id, name) VALUES(900, 'Switch 2')")
+    for shop, price in [("Bruktelektronikk Test", 5790), ("Elkjøp", 6490)]:
+        c.execute("INSERT OR IGNORE INTO points VALUES(900, date('now'), ?, ?, 0, 'offers')", (price, shop))
+    c.commit()
+    with TestClient(web.app) as t:
+        r = t.get("/settings"); assert r.status_code == 200
+        assert "Bruktelektronikk Test" in r.text and "Looks used" in r.text
+        assert t.get("/").status_code == 200
+        r = t.post("/settings/shops/ignore", data={"name": "Bruktelektronikk Test"}, follow_redirects=False)
+        assert r.status_code == 303
+        assert "Bruktelektronikk Test" in db.get_setting("excluded_shops", [])

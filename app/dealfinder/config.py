@@ -21,6 +21,11 @@ DEFAULT_CATEGORIES = {   # Prisjakt.no category ids, verified 2026-12-01 (slugs 
     537: "Komfyr", 534: "Mikrobølgeovner", 560: "Miksere og blendere", 549: "Elektriske tannbørster",
     542: "Barbermaskin", 547: "Hårføner", 527: "Luftrensere", 1046: "Varmepumper", 91: "Projektorer",
 }
+# Shops that sell used, refurbished or returned goods: not comparable with a new product's price.
+USED_SHOPS = ["Bruktelektronikk", "Refurbed", "Back Market", "Backmarket", "Swappie", "Mobilbrukt", "Brukt.no",
+              "Mobilsenteret Brukt", "Elkjøp Outlet (brukt)", "Komplett B-vare"]
+# An offer whose shop or product text says used/refurbished/demo/opened is skipped even from a normal shop.
+USED_WORDS = r"\b(brukt|bruktvare|used|refurb\w*|renewed|fornyet|demo\w*|b-vare|b-grade|grade [abc]|som ny|uåpnet|åpnet|utstillings\w*|returvare|pre-?owned|second.?hand|2nd hand)\b"
 # Mobile operators list phones at subscription-tied prices: never comparable.
 DEFAULT_EXCLUDED_SHOPS = ["Telia", "ICE", "Telenor", "Talkmore", "OneCall", "Chili Mobil", "Chilimobil",
-                          "Lyse Tele", "Happybytes", "Fjordkraft Mobil", "MyCall", "Saga Mobil"]
+                          "Lyse Tele", "Happybytes", "Fjordkraft Mobil", "MyCall", "Saga Mobil"] + USED_SHOPS

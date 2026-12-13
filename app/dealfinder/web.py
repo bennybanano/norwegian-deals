@@ -1,4 +1,5 @@
-import json, logging, os
+import json, logging, os, re
+from urllib.parse import quote
 from fastapi import FastAPI, Request, Form
 from fastapi.responses import RedirectResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -29,6 +30,7 @@ def badge(v):
     if not _num(v): return ""
     return f"−{v:.0%}" if v >= 0.005 else (f"+{-v:.0%}" if v <= -0.005 else "±0%")
 T.env.filters["fromjson"] = json.loads
+T.env.globals.update(is_used=lambda o: ingest.is_used(o), in_stock=lambda o: ingest.in_stock(o))
 from datetime import datetime as _dt
 def _when(v):
     """'2026-12-01T20:10:33' (UTC) -> '1 Dec 21:10'"""
@@ -107,7 +109,10 @@ def set_mode(mode: str = Form("auto")):
 
 @app.on_event("startup")
 def _start():
-    db.init(); ingest.set_progress(""); ingest.fix_bad_snapshots(); scheduler.start()   # clear text left by a job cut off by a restart
+    db.init()
+    ingest.set_progress(""); ingest.fix_bad_snapshots(); scheduler.start()   # clear text left by a job cut off by a restart
+    if db.get_setting("rescore_needed"):              # shop list changed by an update: re-score in the background
+        db.set_setting("rescore_needed", 0); scheduler.queue(ingest.assess_all)
 
 def progress_state():
     """What the background job is doing, and how far along it is (0-1, or None when unknown)."""
@@ -490,7 +495,7 @@ def settings(request: Request, msg: str = ""):
     stats = c.execute("SELECT (SELECT COUNT(*) FROM products) products, (SELECT COUNT(*) FROM points) points, "
                       "(SELECT COUNT(*) FROM products WHERE history_fetched_at IS NOT NULL) deep").fetchone()
     return T.TemplateResponse("settings.html", ctx(request, cats=cats, runs=runs, days=days, stats=stats, msg=msg,
-        shops=", ".join(db.get_setting("excluded_shops", [])), pages=config.PAGES_PER_CATEGORY,
+        audit=shop_audit(c), shops=", ".join(db.get_setting("excluded_shops", [])), pages=config.PAGES_PER_CATEGORY,
         ntfy_url=db.get_setting("ntfy_url") or "", discord_webhook=db.get_setting("discord_webhook") or "",
         hour=config.REFRESH_HOUR, scheduler_on=config.SCHEDULER))
 
@@ -536,6 +541,30 @@ def bulk(action: str = Form(...), ids: str = Form(""), from_list: int = Form(0),
             if not c.execute("SELECT 1 FROM list_items WHERE product_id=?", (pid,)).fetchone():
                 c.execute("UPDATE products SET watch=0 WHERE id=?", (pid,))
     c.commit(); return {"n": len(pids), "list_id": to_id, "list_name": to_name}
+
+_USED_SHOP = re.compile(config.USED_WORDS + r"|brukt|refurb|renew|swappie|back ?market|outlet", re.I)
+
+def shop_audit(c, days=30, top=12):
+    """Shops that most often set the lowest price in the last month, ignored ones left out."""
+    ex = {s.lower() for s in db.get_setting("excluded_shops", [])}
+    rows = c.execute("""SELECT p.product_id, p.shop, p.price FROM points p
+        JOIN (SELECT product_id, MIN(price) m FROM points WHERE shop IS NOT NULL AND shop<>'' AND date>=date('now', ?)
+              GROUP BY product_id) b ON b.product_id=p.product_id AND p.price=b.m
+        WHERE p.shop IS NOT NULL AND p.shop<>'' AND p.date>=date('now', ?)""", (f"-{days} days",)*2).fetchall()
+    n, seen = {}, set()
+    for r in rows:
+        if r["shop"].lower() in ex or (r["product_id"], r["shop"]) in seen: continue
+        seen.add((r["product_id"], r["shop"])); n[r["shop"]] = n.get(r["shop"], 0) + 1
+    out = [{"shop": k, "n": v, "used": bool(_USED_SHOP.search(k))} for k, v in n.items()]
+    out.sort(key=lambda d: (not d["used"], -d["n"]))
+    return [d for d in out if d["used"]] + [d for d in out if not d["used"]][:top]
+
+@app.post("/settings/shops/ignore")
+def shop_ignore(name: str = Form(...)):
+    cur = db.get_setting("excluded_shops", [])
+    if name.strip() and name.strip().lower() not in {s.lower() for s in cur}:
+        db.set_setting("excluded_shops", cur + [name.strip()]); scheduler.queue(ingest.assess_all)
+    return RedirectResponse(f"/settings?msg={quote(name)}%20ignored, re-scoring%20in%20the%20background#shops", status_code=303)
 
 @app.post("/settings/shops")
 def shops(text: str = Form("")):

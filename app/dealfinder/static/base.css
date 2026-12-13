@@ -273,3 +273,4 @@ body.noscroll{overflow:hidden}
 /* installed on the home screen: the status bar sits over the page; give it a dark strip in light mode so its white text stays readable */
 @media (display-mode:standalone){:root:not([data-mode=dark]) header.top::before{content:"";position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#0b0e0d}}
 @media (display-mode:standalone) and (prefers-color-scheme:dark){:root[data-mode=auto] header.top::before{display:none}}
+.audit td{padding:4px 0;vertical-align:middle}.audit form{margin:0;display:inline}.audit td.n:last-child{width:1%;padding-left:12px}

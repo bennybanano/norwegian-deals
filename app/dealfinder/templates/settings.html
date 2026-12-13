@@ -16,6 +16,10 @@
 <div class="catlist">{% for c in cats %}<label class="catrow" data-name="{{ (c.name or c.id|string)|lower }}"><span><b>{{ c.name or c.id }}</b><small>{{ c.n }} products · {{ ('updated ' ~ (c.last_refresh|when)) if c.last_refresh else 'not read yet' }}</small></span><input type="checkbox" class="switch" data-cat="{{ c.id }}" {{ 'checked' if c.tracked }} aria-label="Track {{ c.name }}"></label>{% endfor %}</div>
 <script>document.querySelectorAll('.switch[data-cat]').forEach(x=>x.onchange=()=>{const f=new FormData();f.append('on',x.checked?'1':'0');
 fetch('/settings/categories/'+x.dataset.cat+'/set',{method:'POST',body:f}).then(r=>{if(!r.ok)throw 0}).catch(()=>{x.checked=!x.checked})})</script></section>
+<section class="panel" id="shops"><h2>Shops setting the lowest price</h2><p class="faint">Last 30 days. Used or refurbished sellers are flagged.</p>
+{% if audit %}<table class="tbl audit"><tbody>{% for a in audit %}<tr><td>{{ a.shop }}{% if a.used %} <span class="note bad">Looks used</span>{% endif %}</td><td class="n">{{ a.n }}</td>
+<td class="n"><form method="post" action="/settings/shops/ignore" class="inline"><input type="hidden" name="name" value="{{ a.shop }}"><button class="ghost small">Ignore</button></form></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="faint">No shop data yet.</p>{% endif %}</section>
 <section class="panel"><h2>Ignored shops</h2><p class="faint">Never counted. Mobile operators are here because their prices need a subscription.</p>
 <form method="post" action="/settings/shops"><textarea name="text" rows="3">{{ shops }}</textarea><button>Save and re-score</button></form></section>
 {% if has_key %}<section class="panel"><h2>ReefAPI credits used (prepaid, optional)</h2><table class="tbl"><tbody>{% for d in days %}<tr><td>{{ d.day }}</td><td class="n">{{ d.used }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}

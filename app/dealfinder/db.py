@@ -54,7 +54,11 @@ def init():
                      SELECT 1, p.id, datetime('now'), a.price, '["good","low","target"]' FROM products p
                      LEFT JOIN assessments a ON a.product_id=p.id WHERE p.watch=1""")
     if get_setting("excluded_shops") is None:
-        set_setting("excluded_shops", config.DEFAULT_EXCLUDED_SHOPS)
+        set_setting("excluded_shops", config.DEFAULT_EXCLUDED_SHOPS); set_setting("used_shops_added", 1)
+    elif not get_setting("used_shops_added"):           # older installs: add the second-hand shops once, keep user edits
+        cur = get_setting("excluded_shops", [])
+        set_setting("excluded_shops", cur + [x for x in config.USED_SHOPS if x not in cur]); set_setting("used_shops_added", 1)
+        set_setting("rescore_needed", 1)
     c.commit()
 def get_setting(key, default=None):
     r = conn().execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()

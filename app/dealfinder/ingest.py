@@ -33,9 +33,10 @@ def add_snapshot(pid, price):
     c = db.conn()
     last = c.execute("SELECT price, shop FROM points WHERE product_id=? ORDER BY date DESC LIMIT 1", (pid,)).fetchone()
     if last and last["shop"] in set(db.get_setting("excluded_shops", [])): return False
-    # The category page does not say which shop has the lowest price. A sudden big drop is often an
-    # operator's subscription price (e.g. 1 kr with ICE): don't store it, read the product page instead.
-    if last and price and price < last["price"] * 0.75: return False
+    # The category page does not say which shop has the lowest price, nor whether it is used or out of stock.
+    # So a drop is never taken from it: the product page is read instead, which picks the cheapest new, in-stock
+    # offer from a shop that is not ignored. (Rises are safe to store: they can never make a false deal.)
+    if last and price and price < last["price"] * 0.98: return False
     if price and (not last or abs(last["price"] - price) > 0.5):
         c.execute("INSERT OR IGNORE INTO points VALUES(?,?,?,?,?,?)", (pid, now(), float(price), None, 0, "snapshot"))
     return True
@@ -61,6 +62,19 @@ def points(pid):
             for r in db.conn().execute("SELECT * FROM points WHERE product_id=? ORDER BY date", (pid,))]
 
 # ---------------------------------------------------------------- free source: Prisjakt pages
+_USED = re.compile(config.USED_WORDS, re.I)
+
+def is_used(o):
+    """Second-hand, refurbished, demo or opened: by the offer's condition, its shop, or words in its title."""
+    return (o.get("condition") or "new") != "new" or bool(_USED.search(f"{o.get('shop') or ''} {o.get('name') or ''}"))
+
+def in_stock(o):
+    return (o.get("stock") or "").lower().replace("_", "") in ("instock", "limitedavailability")
+
+def offer_counts(o, excluded):
+    """An offer that may set the price we judge: new, priced, and from a shop that is not ignored."""
+    return bool(o.get("price")) and o.get("shop") not in excluded and not is_used(o)
+
 def read_product_page(pid):
     """Free: 3 months of history with shops, all current offers, name/image/category. Adds the product if new."""
     d = pjpages.product(pid)
@@ -68,13 +82,14 @@ def read_product_page(pid):
     _store_points(pid, d["history"], "page")
     f = dict(page_fetched_at=now(), url=f"{pjpages.BASE}/product.php?p={int(pid)}")
     excluded = set(db.get_setting("excluded_shops", []))
-    new = [o for o in d["offers"] if o["condition"] == "new" and o["price"] and o["shop"] not in excluded]
-    if new:
-        best = min(new, key=lambda o: o["price"])
+    new = [o for o in d["offers"] if offer_counts(o, excluded)]
+    stocked = [o for o in new if in_stock(o)]
+    if stocked:        # today's price: the cheapest new, in-stock offer from a shop that is not ignored
+        best = min(stocked, key=lambda o: o["price"])
         db.conn().execute("INSERT OR IGNORE INTO points VALUES(?,?,?,?,?,?)",
                           (pid, now(), float(best["price"]), best["shop"], int(best["member"]), "offers"))
-        f.update(lowest_price=best["price"], offer_count=len(new),
-                 in_stock=int(any((o["stock"] or "").lower() in ("instock", "in_stock", "limitedavailability") for o in new)))
+        f.update(lowest_price=best["price"])
+    if new: f.update(offer_count=len(new), in_stock=int(bool(stocked)))
     c = db.conn()
     if not c.execute("SELECT name FROM products WHERE id=? AND name IS NOT NULL", (pid,)).fetchone():
         f.update(name=d["name"], image=d["image"])
