@@ -270,3 +270,6 @@ body.noscroll{overflow:hidden}
 .toolbar{min-width:0}.toolbar .sortform{min-width:0;flex:0 1 auto}.sort{min-width:0}.sort select{min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .toolbar>*{flex-shrink:0}.toolbar>.sortform{flex-shrink:1}
 @media (max-width:380px){.pc-stats{grid-template-columns:repeat(2,1fr);row-gap:8px}.card .foot{padding-right:0;padding-bottom:30px}.toolbar .count{display:none!important}}
+/* installed on the home screen: the status bar sits over the page; give it a dark strip in light mode so its white text stays readable */
+@media (display-mode:standalone){:root:not([data-mode=dark]) header.top::before{content:"";position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#0b0e0d}}
+@media (display-mode:standalone) and (prefers-color-scheme:dark){:root[data-mode=auto] header.top::before{display:none}}
