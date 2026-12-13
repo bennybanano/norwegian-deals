@@ -32,7 +32,7 @@ def add_snapshot(pid, price):
     Skipped when the current lowest comes from an excluded shop (e.g. operator phone prices)."""
     c = db.conn()
     last = c.execute("SELECT price, shop FROM points WHERE product_id=? ORDER BY date DESC LIMIT 1", (pid,)).fetchone()
-    if last and last["shop"] in set(db.get_setting("excluded_shops", [])): return False
+    if last and last["shop"] in db.shop_filter(): return False
     # The category page does not say which shop has the lowest price, nor whether it is used or out of stock.
     # So a drop is never taken from it: the product page is read instead, which picks the cheapest new, in-stock
     # offer from a shop that is not ignored. (Rises are safe to store: they can never make a false deal.)
@@ -81,7 +81,7 @@ def read_product_page(pid):
     if not d["history"] and not d["offers"] and not d.get("name"): raise ValueError(f"Prisjakt has no data for product {pid}")
     _store_points(pid, d["history"], "page")
     f = dict(page_fetched_at=now(), url=f"{pjpages.BASE}/product.php?p={int(pid)}")
-    excluded = set(db.get_setting("excluded_shops", []))
+    excluded = db.shop_filter()
     new = [o for o in d["offers"] if offer_counts(o, excluded)]
     stocked = [o for o in new if in_stock(o)]
     if stocked:        # today's price: the cheapest new, in-stock offer from a shop that is not ignored
@@ -217,11 +217,11 @@ def parse_product_ref(text):
 
 # ---------------------------------------------------------------- scoring
 def series(pid, excluded=None):
-    excluded = set(db.get_setting("excluded_shops", [])) if excluded is None else excluded
+    excluded = db.shop_filter() if excluded is None else excluded
     return analysis.clean(analysis.to_daily(points(pid), price_div=1.0, exclude_shops=excluded))[0]
 
 def assess_product(pid, excluded=None):
-    excluded = set(db.get_setting("excluded_shops", [])) if excluded is None else excluded
+    excluded = db.shop_filter() if excluded is None else excluded
     pts = points(pid)
     s, n_bad = analysis.clean(analysis.to_daily(pts, price_div=1.0, exclude_shops=excluded))
     c = db.conn()
@@ -249,7 +249,7 @@ def assess_product(pid, excluded=None):
     return a
 
 def assess_all():
-    excluded = set(db.get_setting("excluded_shops", []))
+    excluded = db.shop_filter()
     ids = [r["id"] for r in db.conn().execute("SELECT id FROM products")]
     for pid in ids:
         try: assess_product(pid, excluded)

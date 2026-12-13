@@ -29,3 +29,12 @@ USED_WORDS = r"\b(brukt|bruktvare|used|refurb\w*|renewed|fornyet|demo\w*|b-vare|
 # Mobile operators list phones at subscription-tied prices: never comparable.
 DEFAULT_EXCLUDED_SHOPS = ["Telia", "ICE", "Telenor", "Talkmore", "OneCall", "Chili Mobil", "Chilimobil",
                           "Lyse Tele", "Happybytes", "Fjordkraft Mobil", "MyCall", "Saga Mobil"] + USED_SHOPS
+
+# Established Norwegian shops: a starting point for "only count shops I trust" (off by default, editable in Settings)
+TRUSTED_SHOPS = ["Elkjøp", "Power", "Komplett", "NetOnNet", "Proshop.no", "Obs", "Kjell & Company", "Clas Ohlson",
+                 "Multicom", "Dustin Home", "Expert", "Euronics", "Apple Store", "Samsung", "Elon", "Eplehuset", "WhiteAway", "Outnorth", "Anton Sport", "Addnature", "Jula", "Biltema", "XXL",
+                 "Coolshop", "Platekompaniet", "Japan Photo", "Scandinavian Photo", "Fotovideo", "Hifi Klubben",
+                 "Lyd & Bilde", "MaxGaming.no", "Elektroimportøren", "Jernia", "Kitchn", "Tilbords", "IKEA", "Bohus",
+                 "Skeidar", "Zalando", "Boozt.com", "Intersport", "G-Sport", "Sport 1", "Europris", "Byggmax",
+                 "Maxbo", "Obs Bygg", "Mekk", "Vitusapotek", "Apotek 1", "Boots apotek", "Kid", "Jysk", "Princess",
+                 "Lekekassen", "BR", "Ark", "Norli", "Adlibris", "Elite", "Cervera"]

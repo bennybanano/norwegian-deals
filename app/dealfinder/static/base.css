@@ -285,3 +285,4 @@ body.noscroll{overflow:hidden}
 .catsearch input{border:0;background:transparent;flex:1;padding:11px 0;outline:none;color:var(--ink);font:inherit}
 .tracksw{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:14px;color:var(--ink-2);cursor:pointer}
 .navrow span{flex:1}.navlogo{width:30px;height:30px;object-fit:contain;flex:none;border-radius:8px;background:#fff;padding:3px}
+.trustbtn.on{background:var(--good);color:#06120b;border-color:transparent}.trustbtn .tiny{margin-right:3px}.trustrow{margin-bottom:10px}

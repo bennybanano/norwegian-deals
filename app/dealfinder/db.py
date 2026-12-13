@@ -67,3 +67,22 @@ def get_setting(key, default=None):
     return json.loads(r["value"]) if r else default
 def set_setting(key, value):
     conn().execute("INSERT OR REPLACE INTO settings VALUES(?, ?)", (key, json.dumps(value, ensure_ascii=False))); conn().commit()
+
+class ShopFilter:
+    """'shop in f' is True when a shop's prices must not count: it is ignored, or trust mode is on and it is not
+    trusted. Shopless prices (category-page lowest) are never filtered here. Case-insensitive."""
+    def __init__(self, excluded, trusted=None):
+        self.excluded = {s.strip().lower() for s in excluded or []}
+        self.trusted = {s.strip().lower() for s in trusted} if trusted is not None else None
+    def __contains__(self, shop):
+        if not shop: return False
+        s = shop.strip().lower()
+        return s in self.excluded or (self.trusted is not None and s not in self.trusted)
+    def why(self, shop):
+        if not shop: return None
+        s = shop.strip().lower()
+        return "ignored" if s in self.excluded else "untrusted" if self.trusted is not None and s not in self.trusted else None
+
+def shop_filter():
+    trusted = get_setting("trusted_shops", config.TRUSTED_SHOPS) if get_setting("trust_only") else None
+    return ShopFilter(get_setting("excluded_shops", []), trusted)

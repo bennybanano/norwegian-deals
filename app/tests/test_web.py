@@ -34,3 +34,13 @@ def test_browse_tree_offline(monkeypatch):
         assert "Selfie Screen" in r.text and "Mobiltelefoner" in r.text
         assert t.post("/settings/categories/3/set", data={"on": "1", "name": "Kamera tilbehør"}).status_code == 200
         assert c.execute("SELECT tracked FROM categories WHERE id=3").fetchone()[0] == 1
+
+def test_trust_settings_roundtrip():
+    with TestClient(web.app) as t:
+        t.post("/settings/trust", data={"text": "Elkjøp, Komplett"}, follow_redirects=False)
+        t.post("/settings/trust", data={"on": "1"}, follow_redirects=False)
+        assert db.get_setting("trust_only") is True and db.get_setting("trusted_shops") == ["Elkjøp", "Komplett"]
+        t.post("/settings/shops/trust", data={"name": "Obs"}, follow_redirects=False)
+        assert "Obs" in db.get_setting("trusted_shops") and "Obs" not in db.shop_filter()
+        r = t.get("/settings"); assert r.status_code == 200 and "Only count shops I trust" in r.text
+        t.post("/settings/trust", data={"on": "0"}, follow_redirects=False); assert not db.get_setting("trust_only")

@@ -18,3 +18,13 @@ def test_used_words():
     assert is_used(dict(name="Brukt iPhone 15")) and is_used(dict(name="Demo-modell"))
     assert not is_used(dict(shop="Elkjøp", name=NAME, condition="new"))
     assert not offer_counts(OFFERS[1], {"Elkjøp"})
+
+def test_trust_mode_filters_unknown_shops():
+    from dealfinder.db import ShopFilter
+    f = ShopFilter(["Telenor"], ["Elkjøp", "Komplett"])
+    assert "Telenor" in f and "CS MEGASTORE" in f and "elkjøp" not in f and None not in f
+    assert f.why("Telenor") == "ignored" and f.why("CS MEGASTORE") == "untrusted"
+    off = ShopFilter(["Telenor"])
+    assert "CS MEGASTORE" not in off and "Telenor" in off
+    counts = [o["shop"] for o in OFFERS if offer_counts(o, ShopFilter([], ["Komplett"]))]
+    assert counts == ["Komplett"]

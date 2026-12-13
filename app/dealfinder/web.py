@@ -476,7 +476,7 @@ def product(request: Request, pid: int, msg: str = ""):
     versions = []
     if p["category_id"]:
         try:      # score every version fresh first, so no stale price (e.g. from before a shop was ignored) wins
-            ex = set(db.get_setting("excluded_shops", []))
+            ex = db.shop_filter()
             for r in c.execute("SELECT id, name FROM products WHERE category_id=?", (p["category_id"],)).fetchall():
                 if r["id"] == pid or related.same_model(p["name"], r["name"]): ingest.assess_product(r["id"], ex)
             c.commit(); bundles.refresh(p["category_id"], only_family_of=pid); p = c.execute(q, (pid,)).fetchone()
@@ -500,7 +500,7 @@ def product(request: Request, pid: int, msg: str = ""):
     return T.TemplateResponse("product.html", ctx(request, p=p, a=a, m=m, msg=msg, in_lists=in_lists, series=series,
         svg=chart.svg(s, m.get("typical"), m.get("floor10")), reasons=json.loads(a["reasons"]) if a else [],
         offers=json.loads(off["data"]) if off else None, offers_at=off["fetched_at"] if off else None,
-        excluded=set(db.get_setting("excluded_shops", [])), low=float(s.min()) if not s.empty else None,
+        excluded=db.shop_filter(), low=float(s.min()) if not s.empty else None,
         hist_from=s.index[0].date() if not s.empty else None, versions=versions))
 
 def _do(fn, back):
@@ -566,7 +566,8 @@ def settings(request: Request, msg: str = ""):
     stats = c.execute("SELECT (SELECT COUNT(*) FROM products) products, (SELECT COUNT(*) FROM points) points, "
                       "(SELECT COUNT(*) FROM products WHERE history_fetched_at IS NOT NULL) deep").fetchone()
     return T.TemplateResponse("settings.html", ctx(request, cats=cats, runs=runs, days=days, stats=stats, msg=msg,
-        audit=shop_audit(c), shops=", ".join(db.get_setting("excluded_shops", [])), pages=config.PAGES_PER_CATEGORY,
+        audit=shop_audit(c), shops=", ".join(db.get_setting("excluded_shops", [])), trust_only=bool(db.get_setting("trust_only")),
+        trusted=", ".join(db.get_setting("trusted_shops", config.TRUSTED_SHOPS)), pages=config.PAGES_PER_CATEGORY,
         ntfy_url=db.get_setting("ntfy_url") or "", discord_webhook=db.get_setting("discord_webhook") or "",
         hour=config.REFRESH_HOUR, scheduler_on=config.SCHEDULER))
 
@@ -628,7 +629,8 @@ def shop_audit(c, days=30, top=12):
     for r in rows:
         if r["shop"].lower() in ex or (r["product_id"], r["shop"]) in seen: continue
         seen.add((r["product_id"], r["shop"])); n[r["shop"]] = n.get(r["shop"], 0) + 1
-    out = [{"shop": k, "n": v, "used": bool(_USED_SHOP.search(k))} for k, v in n.items()]
+    tr = {s.lower() for s in db.get_setting("trusted_shops", config.TRUSTED_SHOPS)}
+    out = [{"shop": k, "n": v, "used": bool(_USED_SHOP.search(k)), "trusted": k.lower() in tr} for k, v in n.items()]
     out.sort(key=lambda d: (not d["used"], -d["n"]))
     return [d for d in out if d["used"]] + [d for d in out if not d["used"]][:top]
 
@@ -641,8 +643,23 @@ def shop_ignore(name: str = Form(...)):
 
 @app.post("/settings/shops")
 def shops(text: str = Form("")):
-    db.set_setting("excluded_shops", [s.strip() for s in text.split(",") if s.strip()]); ingest.assess_all()
-    return RedirectResponse("/settings?msg=Shop list saved and all products re-scored", status_code=303)
+    db.set_setting("excluded_shops", [s.strip() for s in text.split(",") if s.strip()]); scheduler.queue(ingest.assess_all)
+    return RedirectResponse("/settings?msg=Ignored shops saved, re-scoring in the background#shops", status_code=303)
+
+@app.post("/settings/trust")
+def trust(on: str = Form(None), text: str = Form(None)):
+    if on is not None: db.set_setting("trust_only", on == "1")
+    if text is not None: db.set_setting("trusted_shops", [s.strip() for s in text.split(",") if s.strip()])
+    scheduler.queue(ingest.assess_all)
+    return RedirectResponse("/settings?msg=Trusted shops saved, re-scoring in the background#trust", status_code=303)
+
+@app.post("/settings/shops/trust")
+def shop_trust(name: str = Form(...)):
+    cur = db.get_setting("trusted_shops", config.TRUSTED_SHOPS); low = {s.lower() for s in cur}
+    cur = [s for s in cur if s.lower() != name.strip().lower()] if name.strip().lower() in low else cur + [name.strip()]
+    db.set_setting("trusted_shops", cur)
+    if db.get_setting("trust_only"): scheduler.queue(ingest.assess_all)
+    return RedirectResponse("/settings#shops", status_code=303)
 
 @app.post("/settings/refresh")
 def refresh():

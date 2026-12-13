@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block title %}Settings · Dealfinder{% endblock %}{% block body %}
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Settings · Dealfinder{% endblock %}{% block body %}
 <div class="pagehead"><h1>Settings</h1></div>
 <section class="panel" id="look"><h2>Appearance</h2><form method="post" action="/settings/mode" class="seg">
 {% for k, name in [('auto','Auto'),('light','Light'),('dark','Dark')] %}<label class="{{ 'on' if mode == k }}"><input type="radio" name="mode" value="{{ k }}" {{ 'checked' if mode == k }} onchange="this.form.submit()">{{ name }}</label>{% endfor %}</form>
@@ -18,8 +18,13 @@
 fetch('/settings/categories/'+x.dataset.cat+'/set',{method:'POST',body:f}).then(r=>{if(!r.ok)throw 0}).catch(()=>{x.checked=!x.checked})})</script></section>
 <section class="panel" id="shops"><h2>Shops setting the lowest price</h2><p class="faint">Last 30 days. Used or refurbished sellers are flagged.</p>
 {% if audit %}<table class="tbl audit"><tbody>{% for a in audit %}<tr><td>{{ a.shop }}{% if a.used %} <span class="note bad">Looks used</span>{% endif %}</td><td class="n">{{ a.n }}</td>
+<td class="n"><form method="post" action="/settings/shops/trust" class="inline"><input type="hidden" name="name" value="{{ a.shop }}"><button class="ghost small trustbtn{{ ' on' if a.trusted }}" aria-pressed="{{ 'true' if a.trusted else 'false' }}" title="{{ 'Trusted: tap to remove' if a.trusted else 'Trust this shop' }}">{{ icon('check','tiny') if a.trusted }}Trust</button></form></td>
 <td class="n"><form method="post" action="/settings/shops/ignore" class="inline"><input type="hidden" name="name" value="{{ a.shop }}"><button class="ghost small">Ignore</button></form></td></tr>{% endfor %}</tbody></table>
 {% else %}<p class="faint">No shop data yet.</p>{% endif %}</section>
+<section class="panel" id="trust"><h2>Trusted shops</h2>
+<form method="post" action="/settings/trust" class="catrow trustrow"><span><b>Only count shops I trust</b><small>{{ 'On: other shops never set a price or a deal' if trust_only else 'Off: every shop counts except ignored ones' }}</small></span>
+<input type="hidden" name="on" value="{{ '0' if trust_only else '1' }}"><input type="checkbox" class="switch" {{ 'checked' if trust_only }} onchange="this.form.submit()" aria-label="Only count shops I trust"></form>
+<form method="post" action="/settings/trust"><textarea name="text" rows="4">{{ trusted }}</textarea><button>Save</button></form></section>
 <section class="panel"><h2>Ignored shops</h2><p class="faint">Never counted. Mobile operators are here because their prices need a subscription.</p>
 <form method="post" action="/settings/shops"><textarea name="text" rows="3">{{ shops }}</textarea><button>Save and re-score</button></form></section>
 {% if has_key %}<section class="panel"><h2>ReefAPI credits used (prepaid, optional)</h2><table class="tbl"><tbody>{% for d in days %}<tr><td>{{ d.day }}</td><td class="n">{{ d.used }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
