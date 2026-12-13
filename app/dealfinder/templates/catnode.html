@@ -7,7 +7,7 @@
 {% if err %}<p class="empty">{{ err }}</p>{% endif %}
 {% if live %}<h2 class="sect">Popular on Prisjakt now</h2><div class="cards">{% for p in live.products %}
 <a class="card" href="/product/{{ p.id }}" style="--i:{{ [loop.index0, 12]|min }}"><div class="pic">{% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div>
-<div class="info"><h3 class="name">{{ p.name }}</h3><div class="pricerow"><span class="price">{{ kr(p.price) }}</span></div>
+<div class="info"><h3 class="name">{{ p.name }}</h3><div class="pricerow"><span class="price">{{ kr(p.price) }}</span></div>{% set uq = unit_name(p.name, node.name) %}{% set u = unitp(p.price, uq[0], uq[1]) %}{% if u %}<div class="unitp">{{ u }}</div>{% endif %}
 <div class="foot">{% if p.verdict %}{{ sig(p.verdict, p.m) }}{% elif p.offer_count %}<span class="note">{{ p.offer_count }} shop{{ 's' if p.offer_count != 1 }}</span>{% endif %}</div></div></a>
 {% else %}<p class="empty">No products listed.</p>{% endfor %}</div>{% endif %}
 <script>(()=>{const x=document.getElementById('tracksw'),h=document.getElementById('trackhint');x.onchange=async()=>{const f=new FormData();f.append('on',x.checked?'1':'0');f.append('name',{{ node.name|tojson }});

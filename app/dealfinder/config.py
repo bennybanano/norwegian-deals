@@ -37,4 +37,5 @@ TRUSTED_SHOPS = ["Elkjøp", "Power", "Komplett", "NetOnNet", "Proshop.no", "Obs"
                  "Lyd & Bilde", "MaxGaming.no", "Elektroimportøren", "Jernia", "Kitchn", "Tilbords", "IKEA", "Bohus",
                  "Skeidar", "Zalando", "Boozt.com", "Intersport", "G-Sport", "Sport 1", "Europris", "Byggmax",
                  "Maxbo", "Obs Bygg", "Mekk", "Vitusapotek", "Apotek 1", "Boots apotek", "Kid", "Jysk", "Princess",
-                 "Lekekassen", "BR", "Ark", "Norli", "Adlibris", "Elite", "Cervera"]
+                 "Lekekassen", "BR", "Ark", "Norli", "Adlibris", "Elite", "Cervera",
+                 "Felleskjøpet", "Megaflis", "Lyreco", "Staples", "Hvitevarer.no", "Bygger'n", "Plantasjen", "Polarn O. Pyret"]

@@ -75,6 +75,15 @@ def offer_counts(o, excluded):
     """An offer that may set the price we judge: new, priced, and from a shop that is not ignored."""
     return bool(o.get("price")) and o.get("shop") not in excluded and not is_used(o)
 
+def set_units(pid=None):
+    """Pack size (kg, litre, pieces, TB) read from product names, for prices per unit."""
+    from . import units
+    c = db.conn()
+    rows = c.execute("SELECT p.id, p.name, c.name cat FROM products p LEFT JOIN categories c ON c.id=p.category_id"
+                     + (" WHERE p.id=?" if pid else ""), (pid,) if pid else ()).fetchall()
+    c.executemany("UPDATE products SET unit_qty=?, unit=? WHERE id=?",
+                  [(*(units.unit_of(r["name"], r["cat"] or "") or (None, None)), r["id"]) for r in rows]); c.commit()
+
 def read_product_page(pid):
     """Free: 3 months of history with shops, all current offers, name/image/category. Adds the product if new."""
     d = pjpages.product(pid)
@@ -103,7 +112,7 @@ def read_product_page(pid):
             f["category_id"] = cid
     upsert_product(pid, **f)
     c.execute("INSERT OR REPLACE INTO offers_cache VALUES(?,?,?)", (pid, now(), json.dumps(d["offers"], ensure_ascii=False)))
-    c.commit(); return d
+    c.commit(); set_units(pid); return d
 
 WORK = None    # {"total": requests planned, "done": requests made} while the nightly update runs; drives % and time left
 
@@ -180,7 +189,7 @@ def update_all():
         except Exception as e: s["errors"].append(f"watch {pid}: {str(e)[:80]}")
     db.conn().commit(); set_progress("")
     try:
-        from . import bundles; set_progress("Valuing bundles"); bundles.refresh()
+        from . import bundles; set_progress("Valuing bundles"); set_units(); bundles.refresh()
     except Exception as e: s["errors"].append(f"bundles: {str(e)[:80]}")
     try:
         from . import alerts; s["alerts"] = alerts.check_all()

@@ -31,6 +31,14 @@ def badge(v):
     return f"−{v:.0%}" if v >= 0.005 else (f"+{-v:.0%}" if v <= -0.005 else "±0%")
 T.env.filters["fromjson"] = json.loads
 T.env.globals.update(is_used=lambda o: ingest.is_used(o), in_stock=lambda o: ingest.in_stock(o))
+def unitp(price, qty, unit):
+    from . import units
+    u = units.per_unit(price, qty, unit)
+    if not u: return ""
+    v, lab = u; return (f"{v:,.2f}" if v < 10 else f"{v:,.0f}").replace(",", " ").replace(".", ",") + " " + lab
+def unit_name(name, cat=""):
+    from . import units; return units.unit_of(name, cat) or (None, None)
+T.env.globals.update(unitp=unitp, unit_name=unit_name)
 from datetime import datetime as _dt
 def _when(v):
     """'2026-12-01T20:10:33' (UTC) -> '1 Dec 21:10'"""
@@ -110,7 +118,7 @@ def set_mode(mode: str = Form("auto")):
 @app.on_event("startup")
 def _start():
     db.init()
-    ingest.set_progress(""); ingest.fix_bad_snapshots(); scheduler.start()   # clear text left by a job cut off by a restart
+    ingest.set_progress(""); ingest.fix_bad_snapshots(); ingest.set_units(); scheduler.start()   # clear text left by a job cut off by a restart
     if db.get_setting("rescore_needed"):              # shop list changed by an update: re-score in the background
         db.set_setting("rescore_needed", 0); scheduler.queue(ingest.assess_all)
 
@@ -158,6 +166,7 @@ SORTS = {"score": ("Best deal", "a.score DESC"), "percent": ("Biggest discount (
          "cat_popular": ("Most popular in its category", "COALESCE(p.rank_in_category, 999)"),
          "cheap": ("Cheapest first", "a.price ASC"), "expensive": ("Most expensive first", "a.price DESC"),
          "value": ("Best value (bundles counted)", "COALESCE(p.effective_price, a.price) ASC"),
+         "unit": ("Lowest unit price (kg, L, pcs, TB)", "p.unit_qty IS NULL, a.price / p.unit_qty ASC"),
          "rating": ("Best rated", "COALESCE(p.rating, 0) DESC"), "fresh": ("Newest price drop", "json_extract(a.metrics,'$.current_run_days') ASC")}
 
 def browse(level="", min_below=0, confidence="", category=0, brand="", price_min=0, price_max=0, top=0,
@@ -482,7 +491,7 @@ def product(request: Request, pid: int, msg: str = ""):
             c.commit(); bundles.refresh(p["category_id"], only_family_of=pid); p = c.execute(q, (pid,)).fetchone()
         except Exception: logging.getLogger("dealfinder").exception("bundles")
         for r in c.execute("""SELECT p.id, p.name, p.image, a.price, a.verdict, a.vs_ref, p.extra_name, p.extra_value, p.extra_matched,
-                              p.effective_price, p.best_value, p.family_id FROM products p
+                              p.effective_price, p.best_value, p.family_id, p.unit_qty, p.unit FROM products p
                               JOIN assessments a ON a.product_id=p.id WHERE p.category_id=?""", (p["category_id"],)):
             if r["id"] == pid or related.same_model(p["name"], r["name"]): versions.append(dict(r))
         versions.sort(key=lambda r: r["effective_price"] or r["price"] or 1e12)
@@ -616,7 +625,7 @@ def bulk(action: str = Form(...), ids: str = Form(""), from_list: int = Form(0),
                 c.execute("UPDATE products SET watch=0 WHERE id=?", (pid,))
     c.commit(); return {"n": len(pids), "list_id": to_id, "list_name": to_name}
 
-_USED_SHOP = re.compile(config.USED_WORDS + r"|brukt|refurb|renew|swappie|back ?market|outlet", re.I)
+_USED_SHOP = re.compile(config.USED_WORDS + r"|brukt|refurb|renew|swappie|back ?market", re.I)
 
 def shop_audit(c, days=30, top=12):
     """Shops that most often set the lowest price in the last month, ignored ones left out."""
