@@ -54,7 +54,7 @@ def test_alerts_fire_once_per_product(tmp_path, monkeypatch):
                   (p, verdict, json.dumps({"low": 950, "vs_ref": 0.1, "bw": {"advice": "OK"}})))
     set_price(1000, "NORMAL"); alerts.check_all(); assert sent == []          # first check only records state
     set_price(880, "GOOD"); alerts.check_all(); assert len(sent) == 1         # one message, though in two lists
-    assert "target" in sent[0][1] and "good deal" in sent[0][1]
+    assert "target" in sent[0][1]                                              # 10% off with no history length: not a "truly good" deal
     alerts.check_all(); assert len(sent) == 1                                  # no repeat while it stays true
     db._local.c = None
 

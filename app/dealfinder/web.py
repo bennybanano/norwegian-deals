@@ -383,7 +383,7 @@ def item_update(request: Request, lid: int, pid: int, target: str = Form(""), re
         if not c.execute("SELECT 1 FROM list_items WHERE product_id=?", (pid,)).fetchone():
             c.execute("UPDATE products SET watch=0 WHERE id=?", (pid,))
     else:
-        rules = [k for k, v in (("target", rule_target), ("good", rule_good), ("low", rule_low), ("drop", rule_drop)) if v]
+        rules = [k for k, v in (("target", rule_target), ("good", rule_good), ("drop", rule_drop)) if v]
         t = float(target.replace(" ", "").replace(",", ".")) if target.strip() else None
         c.execute("UPDATE list_items SET target_price=?, rules=? WHERE list_id=? AND product_id=?", (t, json.dumps(rules), lid, pid))
     c.commit()
