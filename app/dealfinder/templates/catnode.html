@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, sig %}{% block title %}{{ node.name }} · Dealfinder{% endblock %}{% block body %}
+<nav class="crumbs"><a href="/categories">Browse</a>{% for c in crumbs %}<a href="/categories/{{ c.id }}">{{ c.name }}</a>{% endfor %}</nav>
+<div class="pagehead"><h1>{{ node.name }}</h1>
+<label class="tracksw"><span>Track</span><input type="checkbox" class="switch" id="tracksw" {{ 'checked' if node.tracked }} aria-label="Track {{ node.name }}"></label></div>
+<p class="faint" id="trackhint">{% if node.tracked %}Tracked: history and deals update nightly. <a href="/c/{{ node.id }}">Open with deal filters</a>{% else %}Track to collect price history and get deals from this category.{% endif %}</p>
+{% if subs %}{% if live and live.products %}<h2 class="sect">Categories</h2>{% endif %}<div class="navlist">{% for n in subs %}{% include "_navrow.html" %}{% endfor %}</div>{% endif %}
+{% if err %}<p class="empty">{{ err }}</p>{% endif %}
+{% if live %}<h2 class="sect">Popular on Prisjakt now</h2><div class="cards">{% for p in live.products %}
+<a class="card" href="/product/{{ p.id }}" style="--i:{{ [loop.index0, 12]|min }}"><div class="pic">{% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</div>
+<div class="info"><h3 class="name">{{ p.name }}</h3><div class="pricerow"><span class="price">{{ kr(p.price) }}</span></div>
+<div class="foot">{% if p.verdict %}{{ sig(p.verdict, p.m) }}{% elif p.offer_count %}<span class="note">{{ p.offer_count }} shop{{ 's' if p.offer_count != 1 }}</span>{% endif %}</div></div></a>
+{% else %}<p class="empty">No products listed.</p>{% endfor %}</div>{% endif %}
+<script>(()=>{const x=document.getElementById('tracksw'),h=document.getElementById('trackhint');x.onchange=async()=>{const f=new FormData();f.append('on',x.checked?'1':'0');f.append('name',{{ node.name|tojson }});
+try{await fetch('/settings/categories/{{ node.id }}/set',{method:'POST',body:f});h.innerHTML=x.checked?'Tracked: read in the next nightly update. <a href="/c/{{ node.id }}">Open with deal filters</a>':'Not tracked.';}catch(e){x.checked=!x.checked;}};})();</script>
+{% endblock %}

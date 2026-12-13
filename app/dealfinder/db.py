@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS extras(name TEXT PRIMARY KEY, value REAL, matched TEX
 CREATE TABLE IF NOT EXISTS lists(id INTEGER PRIMARY KEY, name TEXT NOT NULL, created TEXT);
 CREATE TABLE IF NOT EXISTS list_items(list_id INTEGER, product_id INTEGER, added_at TEXT, added_price REAL,
   target_price REAL, rules TEXT, state TEXT, PRIMARY KEY(list_id, product_id));
+CREATE TABLE IF NOT EXISTS catindex(id INTEGER PRIMARY KEY, name TEXT, parent INTEGER);
+CREATE TABLE IF NOT EXISTS catpeek(id INTEGER PRIMARY KEY, fetched TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS alert_memo(product_id INTEGER PRIMARY KEY, t TEXT, price REAL);
 CREATE TABLE IF NOT EXISTS alerts_log(t TEXT, product_id INTEGER, list_id INTEGER, kind TEXT, message TEXT, sent INTEGER);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);

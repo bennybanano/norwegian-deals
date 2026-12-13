@@ -17,8 +17,9 @@ def _get(path, want_url=False):
 
 def slug_for(cat_id):
     """Prisjakt redirects /category.php?k=<id> to /c/<slug>."""
-    _, url = _get(f"/category.php?k={int(cat_id)}", want_url=True)
-    m = re.search(r"/c/([^/?#]+)", url)
+    body, url = _get(f"/category.php?k={int(cat_id)}", want_url=True)
+    m = re.search(r"/c/([^/?#]+)", url)          # used to redirect; now serves the page, so read its own link
+    m = m or re.search(r'rel="canonical" href="[^"]*/c/([^/?#"]+)', body) or re.search(r'href="https://www\.prisjakt\.no/c/([^/?#"]+)"', body)
     return m.group(1) if m else None
 
 def _js_unquote(s):
@@ -63,23 +64,58 @@ def _array(s, key, start=0):
             if depth == 0: return json.loads(s[j:k + 1])
     return None
 
-def category(slug, offset=0):
-    """Products on one category page in Prisjakt's default (popularity) order: up to 44 per page."""
-    s = _payload(_get(f"/c/{slug}" + (f"?offset={offset}" if offset else "")))
+def category(slug=None, offset=0, cid=None):
+    """Products on one category page in Prisjakt's default (popularity) order. Older collection pages (/c/slug)
+    hold 44 products; numbered category pages (category.php?k=id) hold 24 in a newer format. Reads both."""
+    path = f"/c/{slug}" + (f"?offset={offset}" if offset else "") if slug else \
+           f"/category.php?k={int(cid)}" + (f"&offset={offset}" if offset else "")
+    s = _payload(_get(path))
     i = s.find('"__typename":"ProductsSlice"')
-    prods = _array(s, "products", i) if i >= 0 else None
-    cid = re.search(r'"categories":\[\{"id":"(\d+)"\}\]', s)
-    path = _array(s, "categoryPath") or []
+    if i >= 0:
+        prods = _array(s, "products", i) or []
+        cm = re.search(r'"categories":\[\{"id":"(\d+)"\}\]', s)
+        path_ = _array(s, "categoryPath") or []
+        has_next, page = len(prods) >= 44, 44
+    else:
+        j = s.find('"products":{"pageInfo"')
+        prods = _array(s, "nodes", j) if j >= 0 else []
+        nx = re.search(r'"hasNext":(true|false)', s[j:j + 400]) if j >= 0 else None
+        has_next, page = bool(nx and nx.group(1) == "true"), 24
+        k = s.find('"category":{"id"'); cm = re.search(r'"category":\{"id":"(\d+)"', s[k:k + 40]) if k >= 0 else None
+        path_ = _array(s, "path", k) if k >= 0 else []
     out = []
     for p in prods or []:
         ps, pop, rv = p.get("priceSummary") or {}, p.get("popularity") or {}, p.get("userReviewSummary") or {}
+        st = p.get("stockStatus")
         out.append(dict(id=int(p["id"]), name=p.get("name"), image=(p.get("productMedia") or p.get("media") or {}).get("first"),
                         price=ps.get("regular"), offer_count=ps.get("count"), rank=pop.get("inCategory"),
-                        rank_total=pop.get("total"), in_stock=p.get("stockStatus") == "in_stock",
+                        rank_total=pop.get("total"), in_stock=(st == "in_stock") if st else None,
                         rating=rv.get("rating"), rating_count=rv.get("count"), brand=(p.get("brand") or {}).get("name")))
-    parents = [dict(id=int(x["id"]), name=x["name"]) for x in path[:-1] if str(x.get("id", "")).isdigit()]
-    return dict(category_id=int(cid.group(1)) if cid else None, name=path[-1].get("name") if path else None,
-                parents=parents, products=out)
+    parents = [dict(id=int(x["id"]), name=x["name"]) for x in (path_ or [])[:-1] if str(x.get("id", "")).isdigit()]
+    tree = _array(s, "categoryTree") or [{}]
+    kids, seen = [], set()
+    for k in (tree[0] or {}).get("children") or []:       # Prisjakt's own "popular subcategories", with icons
+        i = str(k.get("id", "")).lstrip("v")
+        if i.isdigit() and int(i) not in seen: seen.add(int(i)); kids.append(dict(id=int(i), name=k.get("name", "").strip(), logo=k.get("logo")))
+    return dict(category_id=int(cm.group(1)) if cm else None, name=path_[-1].get("name") if path_ else None,
+                parents=parents, products=out, has_next=has_next, page_size=page, children=kids)
+
+def category_index():
+    """Every Prisjakt category with its parent, from the A-Z page (one request).
+    Returns [{id, name, parent}] with parent None for the top departments."""
+    s = _payload(_get("/kategorier"))
+    rows = re.findall(r'\{"id":"(\d+)","name":"((?:[^"\\]|\\.)+)","pathName":"([^"]+)","type":"CATEGORY"\}', s)
+    key = lambda path: re.sub(r"--c\d+$", "", path)
+    by_path = {key(p): int(i) for i, n, p in rows}
+    out = {}
+    for i, n, p in rows:
+        segs = key(p).strip("/").split("/")
+        parent = None
+        for cut in range(len(segs) - 1, 0, -1):             # nearest ancestor Prisjakt lists; else the department
+            parent = by_path.get("/" + "/".join(segs[:cut]))
+            if parent: break
+        out[int(i)] = dict(id=int(i), name=json.loads(f'"{n}"'), parent=parent if parent != int(i) else None)
+    return list(out.values())
 
 def product(pid):
     """3 months of lowest-price history (with shop), every shop offer, and basic details."""

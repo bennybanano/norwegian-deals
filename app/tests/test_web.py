@@ -17,3 +17,20 @@ def test_pages_render_and_used_shop_flagged():
         r = t.post("/settings/shops/ignore", data={"name": "Bruktelektronikk Test"}, follow_redirects=False)
         assert r.status_code == 303
         assert "Bruktelektronikk Test" in db.get_setting("excluded_shops", [])
+
+def test_browse_tree_offline(monkeypatch):
+    db.init(); c = db.conn()
+    c.executemany("INSERT OR REPLACE INTO catindex VALUES(?,?,?)",
+                  [(1, "Telefon & GPS", None), (2, "Mobiltilbehør", 1), (3, "Kamera tilbehør", 2), (9, "Phones Beta", None), (10, "X", 9)])
+    db.set_setting("catindex_at", "2999-01-01"); c.commit()
+    page = dict(name="Kamera tilbehør", parents=[dict(id=1, name="Telefon & GPS")], children=[dict(id=103, name="Mobiltelefoner", logo=None)],
+                products=[dict(id=77, name="Selfie Screen", image=None, price=916, offer_count=5)], has_next=False, page_size=24, category_id=3)
+    from dealfinder import pjpages
+    monkeypatch.setattr(pjpages, "category", lambda slug=None, offset=0, cid=None: page)
+    with TestClient(web.app) as t:
+        r = t.get("/categories"); assert r.status_code == 200
+        assert "Telefon &amp; GPS" in r.text and "Phones Beta" not in r.text
+        r = t.get("/categories/3"); assert r.status_code == 200
+        assert "Selfie Screen" in r.text and "Mobiltelefoner" in r.text
+        assert t.post("/settings/categories/3/set", data={"on": "1", "name": "Kamera tilbehør"}).status_code == 200
+        assert c.execute("SELECT tracked FROM categories WHERE id=3").fetchone()[0] == 1

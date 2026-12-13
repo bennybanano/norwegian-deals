@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request, Form
 from fastapi.responses import RedirectResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from . import config, db, ingest, reef, chart, scheduler, related, alerts, bundles, importer
+from . import config, db, ingest, reef, chart, scheduler, related, alerts, bundles, importer, pjpages
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 HERE = os.path.dirname(__file__)
 app = FastAPI(title="Dealfinder")
@@ -239,13 +239,76 @@ def home(request: Request):
     tops, _ = children(None)
     return T.TemplateResponse("home.html", ctx(request, rails=[r for r in rails if r[2]], tops=tops))
 
+def catindex():
+    """All of Prisjakt's categories as {id: node}, refreshed weekly from one page. None until first loaded."""
+    c = db.conn(); t = db.get_setting("catindex_at")
+    if not t or t < ingest.ago(7):
+        try:
+            rows = pjpages.category_index()
+            if len(rows) > 200:
+                c.execute("DELETE FROM catindex")
+                c.executemany("INSERT INTO catindex VALUES(?,?,?)", [(r["id"], r["name"], r["parent"]) for r in rows])
+                db.set_setting("catindex_at", ingest.now()); c.commit()
+        except Exception: logging.getLogger("dealfinder").exception("category index")
+    nodes = {r["id"]: dict(r) | {"kids": []} for r in c.execute("SELECT * FROM catindex")}
+    if not nodes: return None
+    for n in nodes.values():
+        if n["parent"] in nodes: nodes[n["parent"]]["kids"].append(n["id"])
+    stack = [i for i, n in nodes.items() if n["parent"] is None and n["name"].endswith(" Beta")]   # English duplicates
+    while stack:
+        i = stack.pop(); stack += nodes[i]["kids"]; nodes.pop(i)
+    for n in nodes.values(): n["kids"] = [k for k in n["kids"] if k in nodes]
+    tracked = {r[0] for r in c.execute("SELECT id FROM categories WHERE tracked=1")}
+    def walk(i):
+        n = nodes[i]
+        if "ntr" not in n: n["tracked"] = i in tracked; n["ntr"] = n["tracked"] + sum(walk(k) for k in n["kids"])
+        return n["ntr"]
+    for i in list(nodes): walk(i)
+    return nodes
+
+def peek(cid):
+    """The first page of an untracked category, live from Prisjakt (cached 12 h), with our verdicts where known."""
+    c = db.conn(); r = c.execute("SELECT * FROM catpeek WHERE id=?", (cid,)).fetchone()
+    if r and r["fetched"] > ingest.ago(0.5): d = json.loads(r["data"])
+    else:
+        d = pjpages.category(cid=cid)
+        c.execute("INSERT OR REPLACE INTO catpeek VALUES(?,?,?)", (cid, ingest.now(), json.dumps(d, ensure_ascii=False))); c.commit()
+    known = {a["product_id"]: a for a in c.execute(
+        f"SELECT * FROM assessments WHERE product_id IN ({','.join('?' * len(d['products']))})", [p["id"] for p in d["products"]])}
+    for p in d["products"]:
+        a = known.get(p["id"]); p["verdict"] = a["verdict"] if a else None; p["m"] = json.loads(a["metrics"]) if a else {}
+    return d
+
 @app.get("/categories", response_class=HTMLResponse)
 def categories(request: Request):
-    tops, _ = children(None)
-    return T.TemplateResponse("categories.html", ctx(request, node=None, kids=tops, crumbs=[]))
+    tops, _ = children(None); idx = catindex()
+    depts = sorted([n for n in idx.values() if n["parent"] is None and n["kids"]], key=lambda n: n["name"]) if idx else []
+    allcats = [[n["id"], n["name"], idx[n["parent"]]["name"] if n["parent"] in idx else ""] for n in idx.values()] if idx else []
+    return T.TemplateResponse("categories.html", ctx(request, node=None, kids=tops, crumbs=[], depts=depts,
+                              allcats=sorted(allcats, key=lambda x: x[1].lower())))
 
 @app.get("/categories/{nid}", response_class=HTMLResponse)
 def category_node(request: Request, nid: int):
+    idx = catindex() or {}; live, err = None, ""
+    try: live = peek(nid)
+    except Exception as e: err = f"Could not reach Prisjakt: {str(e)[:100]}"
+    if live or nid in idx:
+        me = idx.get(nid) or {}
+        tracked = {r[0] for r in db.conn().execute("SELECT id FROM categories WHERE tracked=1")}
+        node = dict(id=nid, name=me.get("name") or (live or {}).get("name") or f"Category {nid}", tracked=nid in tracked)
+        if live and live.get("parents"): crumbs = live["parents"]
+        else:
+            crumbs, cur = [], me
+            while cur.get("parent") in idx: cur = idx[cur["parent"]]; crumbs.insert(0, cur)
+        def kid(i, name, logo=None):
+            n = idx.get(i) or {}
+            return dict(id=i, name=n.get("name") or name, logo=logo, tracked=i in tracked,
+                        ntr=n.get("ntr", int(i in tracked)), kids=n.get("kids", []))
+        subs = [kid(k["id"], k["name"], k.get("logo")) for k in (live or {}).get("children", []) if k["id"] != nid]
+        have = {k["id"] for k in subs}
+        subs += sorted((kid(k, idx[k]["name"]) for k in me.get("kids", []) if k not in have), key=lambda n: n["name"].lower())
+        return T.TemplateResponse("catnode.html", ctx(request, node=node, crumbs=crumbs, subs=subs, live=live, err=err,
+                                  title=node["name"]))
     kids, nodes = children(nid)
     if nid not in nodes: return RedirectResponse("/categories")
     crumbs, cur = [], nodes[nid]
@@ -399,6 +462,9 @@ def item_update(request: Request, lid: int, pid: int, target: str = Form(""), re
 def product(request: Request, pid: int, msg: str = ""):
     c = db.conn(); q = "SELECT p.*, c.name AS cat FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.id=?"
     p = c.execute(q, (pid,)).fetchone()
+    if not p:                     # not seen before (e.g. from browsing): read it from Prisjakt now, one request
+        try: ingest.read_product_page(pid); ingest.assess_product(pid); c.commit(); p = c.execute(q, (pid,)).fetchone()
+        except Exception: p = None
     if not p: return T.TemplateResponse("missing.html", ctx(request, pid=pid, msg=msg))
     if not p["page_fetched_at"] or p["page_fetched_at"] < ingest.ago(0.25):
         try: ingest.read_product_page(pid); ingest.assess_product(pid); c.commit(); p = c.execute(q, (pid,)).fetchone()
@@ -518,8 +584,10 @@ def cat_toggle(cid: int):
     return RedirectResponse("/settings", status_code=303)
 
 @app.post("/settings/categories/{cid}/set")
-def cat_set(cid: int, on: str = Form("0")):
-    db.conn().execute("UPDATE categories SET tracked=? WHERE id=?", (1 if on == "1" else 0, cid)); db.conn().commit()
+def cat_set(cid: int, on: str = Form("0"), name: str = Form("")):
+    db.conn().execute("""INSERT INTO categories(id, name, tracked) VALUES(?,?,?)
+                         ON CONFLICT(id) DO UPDATE SET tracked=excluded.tracked, name=COALESCE(categories.name, excluded.name)""",
+                      (cid, name or None, 1 if on == "1" else 0)); db.conn().commit()
     return {"ok": True}
 
 @app.post("/bulk")

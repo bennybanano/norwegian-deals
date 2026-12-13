@@ -125,15 +125,15 @@ def update_category(cat_id, pages=None, label=""):
     row = c.execute("SELECT * FROM categories WHERE id=?", (cat_id,)).fetchone()
     slug = row["slug"] if row and row["slug"] else pjpages.slug_for(cat_id)
     c.execute("UPDATE categories SET slug=? WHERE id=?", (slug, cat_id))
-    seen, need_page = [], []
+    seen, need_page, off = [], [], 0
     for page in range(pages):
-        d = pjpages.category(slug, offset=page * 44); _tick()
+        d = pjpages.category(slug, offset=off, cid=cat_id); _tick(); off += d["page_size"]
         if d.get("name"): c.execute("UPDATE categories SET name=? WHERE id=?", (d["name"], cat_id))
         if d.get("parents"): c.execute("UPDATE categories SET path=? WHERE id=?", (json.dumps(d["parents"], ensure_ascii=False), cat_id))
         for r in d["products"]:
             upsert_product(r["id"], name=r["name"], brand=r["brand"], category_id=cat_id, image=r["image"],
                            url=f"{pjpages.BASE}/product.php?p={r['id']}", rank_in_category=r["rank"],
-                           rank_total=r["rank_total"], in_stock=int(bool(r["in_stock"])),
+                           rank_total=r["rank_total"], in_stock=None if r["in_stock"] is None else int(r["in_stock"]),
                            rating=r["rating"], rating_count=r["rating_count"], offer_count=r["offer_count"],
                            lowest_price=r["price"], last_seen=now())
             usable = add_snapshot(r["id"], r["price"]); seen.append(r["id"])
@@ -141,7 +141,7 @@ def update_category(cat_id, pages=None, label=""):
             # read the product page when new, stale, or when its lowest price is set by an excluded shop
             if not p["page_fetched_at"] or p["page_fetched_at"] < ago(config.PAGE_REFRESH_DAYS) or not usable:
                 need_page.append(r["id"])
-        if len(d["products"]) < 44: break
+        if not d["has_next"]: break
     c.commit()
     for i, pid in enumerate(need_page, 1):
         set_progress(f"{row['name'] if row else cat_id} · {i} of {len(need_page)}{label}")
@@ -264,6 +264,8 @@ def resolve_category(text):
     """A Prisjakt category number or prisjakt.no/c/... link -> (id, name). Free."""
     text = text.strip()
     if text.isdigit(): return int(text), None
+    k = re.search(r"(?:category\.php\?k=|--c)(\d+)", text)
+    if k: return int(k.group(1)), None
     m = re.search(r"prisjakt\.no/c/([\w\-]+)", text)
     if not m: raise ValueError("Paste a category number or a prisjakt.no/c/... link")
     d = pjpages.category(m.group(1))

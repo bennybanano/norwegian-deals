@@ -1,6 +1,14 @@
-{% extends "base.html" %}{% block title %}{{ node.name if node else 'Browse' }} · Dealfinder{% endblock %}{% block body %}
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}{{ node.name if node else 'Browse' }} · Dealfinder{% endblock %}{% block body %}
 {% if node %}<nav class="crumbs"><a href="/categories">Browse</a>{% for c in crumbs %}<a href="/categories/{{ c.id }}">{{ c.name }}</a>{% endfor %}</nav>{% endif %}
 <div class="pagehead"><h1>{{ node.name if node else 'Browse' }}</h1></div>
-<div class="catgrid">{% for n in kids %}{% include "_catcard.html" %}{% else %}<p class="empty">No categories yet. Add some in <a href="/settings">Settings</a>.</p>{% endfor %}</div>
-{% if not node %}<p class="faint center">Showing the categories you track. Add more in <a href="/settings">Settings</a>.</p>{% endif %}
+{% if not node and allcats %}<div class="catsearch">{{ icon('search','tiny') }}<input id="catq" type="search" placeholder="Find a category" autocomplete="off" aria-label="Find a category"></div>
+<div class="navlist" id="cathits" hidden></div>{% endif %}
+{% if kids %}{% if not node and depts %}<h2 class="sect">Tracked</h2>{% endif %}
+<div class="catgrid">{% for n in kids %}{% include "_catcard.html" %}{% endfor %}</div>{% elif not depts %}<p class="empty">No categories yet. Add some in <a href="/settings">Settings</a>.</p>{% endif %}
+{% if depts %}<h2 class="sect">All of Prisjakt</h2><div class="navlist" id="depts">{% for n in depts %}{% include "_navrow.html" %}{% endfor %}</div>{% endif %}
+{% if allcats %}<script>(()=>{const all={{ allcats|tojson }},q=document.getElementById('catq'),hits=document.getElementById('cathits'),d=document.getElementById('depts');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+q.oninput=()=>{const t=q.value.trim().toLowerCase();hits.hidden=!t;if(d)d.hidden=!!t;if(!t)return;
+const m=all.filter(x=>x[1].toLowerCase().includes(t)).sort((a,b)=>a[1].toLowerCase().indexOf(t)-b[1].toLowerCase().indexOf(t)).slice(0,40);
+hits.innerHTML=m.length?m.map(x=>`<a class="navrow" href="/categories/${x[0]}"><span><b>${esc(x[1])}</b>${x[2]?`<small>${esc(x[2])}</small>`:''}</span><svg class="chev"><use href="#i-chev"/></svg></a>`).join(''):'<p class="faint">No match</p>';};})();</script>{% endif %}
 {% endblock %}
